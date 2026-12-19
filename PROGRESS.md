@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phases 1–8 built and committed locally ✅ (2026-12-19). **Next: owner review** (TESTING.md §2, plus the open browser checks in TESTING.md §1), then the owner's OK to create the public repo, push, and deploy (steps below). Nothing has been pushed. Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–8 built and committed locally ✅ (2026-12-19). **Next: owner review** (TESTING.md §2, plus the open browser checks in TESTING.md §1), then deploy (steps below). **Pushed to GitHub** (owner's OK, 2026-12-19): https://github.com/neerajnagala40-Hash/Portfolio-Project-4 (public, `main`). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -65,7 +65,7 @@
 ## Open items for the owner
 1. **Review and test** with `TESTING.md` §2 (about 20 minutes).
 2. **Browser checks** (TESTING.md §1): 360/768/1024/1440, keyboard, console/CSP, live toast, Lighthouse. Claude can run them in a later session once the Claude in Chrome extension is connected; README screenshots are taken at the same time.
-3. **OK to push:** create the public GitHub repo `Portfolio-Project-4` and push `main`.
+3. ✅ **Pushed** (2026-12-19): public repo `Portfolio-Project-4`, branch `main`, topics added. The owner chose to push before the browser checks; Atlas is connected at deploy time.
 4. **Deploy (owner accounts needed, Claude gives click-by-click help):**
    - MongoDB Atlas: free M0 cluster, database user with a strong password, network access 0.0.0.0/0, copy the connection string (database `hirehub`).
    - Free SMTP account (e.g. Brevo) → SMTP login for port 2525; verify a sender address for MAIL_FROM.
@@ -142,3 +142,7 @@
 - INTERVIEW_GUIDE completed: deployment, limitations-and-scaling table, 13 challenges, 60 questions.
 - Fresh-clone rehearsal: `npm ci`, 53 unit + 144 full tests pass; production-mode start without dev dependencies: JSON logs, Render URL, Secure cookies + HSTS behind HTTPS proxy only, unreachable SMTP logged without stopping the app, clean SIGTERM. No secrets or logs tracked.
 - **Stopped here as agreed:** nothing pushed; waiting for the owner's review.
+
+### 2026-12-19: pushed to GitHub
+- Owner ran the app locally (working); Claude re-ran everything possible without the browser on the owner's server: 144/144 tests, page audit (15 checks), an 11-step end-to-end journey (test data removed afterwards), emails confirmed in the Ethereal log. Chrome extension still not connected.
+- Owner decided: connect MongoDB Atlas during deployment; push now. Created public repo `Portfolio-Project-4` with `gh`, pushed `main` (commits by the noreply identity), added topics.
