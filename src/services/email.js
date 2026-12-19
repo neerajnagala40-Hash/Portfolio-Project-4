@@ -46,7 +46,20 @@ function getTransport() {
   return transportPromise;
 }
 
+// The seeded demo accounts use this made-up domain. Visitors trying the live
+// demo shortlist those applicants; sending to an address that can't exist
+// would bounce, and repeated bounces get a free email account suspended.
+export const DEMO_EMAIL_DOMAIN = 'hirehub.demo';
+
+export function isDemoAddress(address) {
+  return String(address).toLowerCase().endsWith('@' + DEMO_EMAIL_DOMAIN);
+}
+
 export async function sendEmail({ to, subject, text, html }) {
+  if (isDemoAddress(to)) {
+    logger.info('Email skipped: demo address', { subject });
+    return { skipped: true };
+  }
   const { transport, kind } = await getTransport();
   const info = await transport.sendMail({ from: config.mailFrom, to, subject, text, html });
   if (kind === 'json' && config.isTest) sentInTests.push({ to, subject, text, html });

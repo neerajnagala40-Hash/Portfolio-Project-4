@@ -7,8 +7,8 @@ Two kinds of testing: **automated tests** (run with one command) and a **manual 
 ## 1. Automated tests
 
 ```bash
-npm test             # everything: 144 tests (needs the local MongoDB running)
-npm run test:unit    # pure logic only: 53 tests, no database (this is what Render's build runs)
+npm test             # everything: 145 tests (needs the local MongoDB running)
+npm run test:unit    # pure logic only: 54 tests, no database (this is what Render's build runs)
 npm run test:integration
 ```
 
@@ -23,7 +23,7 @@ Tools: Node's built-in test runner (`node:test`) and `node:assert/strict`, nothi
 | Pagination | `unit/pagination.test.js` | 4 | Skip maths, clamping, metadata |
 | Job search | `unit/job-query.test.js` | 7 | Text search + relevance, escaped location regex, `$all` skills, filters; regex escaping |
 | Ranking + heap | `unit/ranking.test.js` | 9 | Skill match score, applicant ranking, min-heap order, top-k equals brute force on 300 random jobs |
-| Email + files | `unit/email-and-files.test.js` | 5 | Templates escape HTML, PDF magic bytes, safe download names |
+| Email + files | `unit/email-and-files.test.js` | 6 | Templates escape HTML, demo addresses never emailed, PDF magic bytes, safe download names |
 | Logger | `unit/logger.test.js` | 1 | Passwords, tokens, cookies redacted at any depth |
 | Postman | `unit/postman.test.js` | 3 | Collection calls only real routes, covers all of them, every request has a test |
 | App basics | `integration/app.test.js` | 7 | `/healthz`, security headers, request id, JSON vs HTML 404, bad JSON 400, body limit 413 |
@@ -38,7 +38,7 @@ Tools: Node's built-in test runner (`node:test`) and `node:assert/strict`, nothi
 | Ops | `integration/ops.test.js` | 4 | Off without credentials, basic auth challenge, page content, lockout |
 | Failure paths | `integration/failure-paths.test.js` | 3 | Database down: `/healthz` 503, API 503 within seconds, login page still renders |
 
-**Last run:** 144 / 144 passing, no warnings (2026-12-19, Node 24.16, MongoDB 7.0 local).
+**Last run:** 145 / 145 passing, no warnings (2026-12-19, Node 24.16, MongoDB 7.0 local).
 
 ### Checked by script (Phase 7)
 An HTML audit of every portal page while logged in (home, login, register, 404, dashboard and its filters, post a job, three job pages and their edit forms) found **no** inline scripts, `<style>` blocks, `style` attributes or inline event handlers (so the strict CSP blocks nothing), no unlabelled fields, no duplicate ids, exactly one `h1` per page and no skipped heading levels. Every colour pair in `public/css/site.css` was measured: text pairs 7.2:1 to 18.9:1, the focus halo 5.0:1 (WCAG AA needs 4.5:1 for text and 3:1 for outlines).
@@ -99,4 +99,4 @@ Add `OPS_USER=owner` and `OPS_PASSWORD=<12+ characters>` to `.env`, restart, ope
 2. [ ] Stop MongoDB, then run `npm run dev` → it exits within about 5 seconds with "Could not connect to MongoDB".
 
 ### F. Tests
-`npm test` → 144 passing.
+`npm test` → 145 passing.

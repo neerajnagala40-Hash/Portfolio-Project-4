@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { applicationReceivedEmail, statusChangedEmail, escapeHtml } from '../../src/lib/email-templates.js';
 import { isPdf, safeFilename } from '../../src/middleware/upload-resume.js';
+import { sendEmail, sentEmails, clearSentEmails, isDemoAddress } from '../../src/services/email.js';
 import { makePdf } from '../../scripts/simple-pdf.js';
 
 describe('email templates', function suite() {
@@ -26,6 +27,19 @@ describe('email templates', function suite() {
     assert.match(statusChangedEmail({ applicantName: 'A', jobTitle: 'J', status: 'hired' }).subject, /Congratulations/);
     assert.match(statusChangedEmail({ applicantName: 'A', jobTitle: 'J', status: 'rejected' }).text, /not to move forward/);
     assert.equal(statusChangedEmail({ applicantName: 'A', jobTitle: 'J', status: 'applied' }), null);
+  });
+});
+
+describe('demo addresses', function suite() {
+  it('never sends to the seeded demo domain (it would bounce)', async function test() {
+    clearSentEmails();
+    assert.equal(isDemoAddress('Sara.Khan@HireHub.demo'), true);
+    assert.equal(isDemoAddress('someone@hirehub.demo.example.com'), false);
+    const result = await sendEmail({ to: 'sara.khan@hirehub.demo', subject: 'x', text: 'x', html: 'x' });
+    assert.deepEqual(result, { skipped: true });
+    assert.equal(sentEmails().length, 0);
+    await sendEmail({ to: 'real@example.com', subject: 'y', text: 'y', html: 'y' });
+    assert.equal(sentEmails().length, 1);
   });
 });
 
