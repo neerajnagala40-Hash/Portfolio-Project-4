@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phase 1 ✅ (2026-12-19). **Next: Phase 2** (models, seed). Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–2 ✅ (2026-12-19). **Next: Phase 3** (recruiter portal). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 0 | Planning: course check, differences, decisions, docs | ✅ Done | 2026-12-19 |
 | 1 | Express + ESM setup, git, folders, config (dev/test/prod), local MongoDB, Winston, AppError + error middleware, security headers, `/healthz`, test setup | ✅ Done | 2026-12-19 |
-| 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ⬜ | |
+| 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ✅ Done | 2026-12-19 |
 | 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ⬜ | |
 | 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ⬜ | |
 | 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ⬜ | |
@@ -40,6 +40,8 @@
 | Databases | Local MongoDB (Homebrew, already installed) for dev and tests; Atlas only for production, so no account is needed until deploy | Claude (delegated), 2026-12-19 |
 | Package versions | Latest majors as installed: Express 5, Mongoose 9, EJS 7, dotenv 18, Nodemailer 10, Multer 2, bcrypt 6 (all course tools; code follows their current APIs) | Claude (delegated), 2026-12-19 |
 | Validation status | Validation failures (express-validator and Mongoose) are 400 `VALIDATION_FAILED`, as in B12 | Claude (delegated), 2026-12-19 |
+| Seeding the live demo | `npm run seed` refuses `NODE_ENV=production` and any remote database unless `--remote` is passed **and** the database name is typed back; that is how the live Atlas demo data gets created at deploy time | Claude (delegated), 2026-12-19 |
+| Demo logins | Recruiter `recruiter@hirehub.demo` / `Recruiter#2026`; applicant `applicant@hirehub.demo` / `Applicant#2026` (public on purpose, demo data only) | Claude (delegated), 2026-12-19 |
 | Tests on Render | Render's build runs unit tests only (no database there); the full suite runs locally before every push | Claude (delegated), 2026-12-19 |
 
 ---
@@ -77,3 +79,9 @@
 - Winston logger (console + local files, redaction, in-memory recent problems for `/ops`), Mongoose connection with a 5 s timeout, `AppError` family, central error handler, request logger with request ids, own security headers (CSP `'self'`), `/healthz`.
 - Base EJS layout with Bootstrap from npm, brand stylesheet (all colour pairs ≥ 7:1 except the focus halo, 5:1), home and error pages.
 - Tests: 15 passing (8 unit config, 7 integration). Smoke test: server starts, serves pages, shuts down on SIGTERM; with no database it exits after 5 s with a clear message.
+
+### 2026-12-19: Phase 2 (models)
+- Models: Recruiter, Applicant (skills, savedJobs), Job (text index, salary range check, skills), Application (GridFS résumé reference, status + history, unique job+applicant), Session (TTL).
+- Plugins: password (bcrypt hook, `comparePassword`, timing-safe dummy compare), toJSON (`id`, no hash). Skills normalised by a setter (`src/lib/skills.js`); status workflow in `src/lib/status-workflow.js` (a Map, see guide §10 #5).
+- Custom `MongoSessionStore`, GridFS file service, `scripts/simple-pdf.js` (valid PDFs with no library), `npm run seed` with readline confirmation and production/remote refusal.
+- Tests: 40 passing.

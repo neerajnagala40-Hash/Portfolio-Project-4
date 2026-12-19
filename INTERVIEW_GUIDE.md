@@ -3,7 +3,7 @@
 > The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
 > Written **alongside** the code, phase by phase.
 
-**Progress:** Phase 0 (planning) ✅ · Phase 1 ✅ · Phases 2–8 ⬜
+**Progress:** Phase 0 (planning) ✅ · Phases 1–2 ✅ · Phases 3–8 ⬜
 
 ---
 
@@ -54,7 +54,28 @@ tests/integration   real HTTP against app.listen(0) and the local hirehub-test d
 ---
 
 ## 3. Database design
-*(Filled in during Phase 2: Recruiter, Applicant, Job, Application, sessions, GridFS files; relationships; indexes: Job text index on title + description, unique compound index Application(job, applicant).)*
+```
+Recruiter 1 ──< Job 1 ──< Application >── 1 Applicant
+                 ^                              │
+                 └──────── savedJobs[] ─────────┘   (many-to-many: saved jobs)
+Application.resume.fileId ──▶ GridFS bucket "resumes" (resumes.files + resumes.chunks)
+Session (recruiter logins, TTL index)
+```
+
+| Collection | Key fields | Indexes | Notes |
+|---|---|---|---|
+| `recruiters` | name, email, password (bcrypt, `select: false`), company | `email` unique | Password plugin shared with applicants |
+| `applicants` | name, email, password, headline, location, skills[], savedJobs[ref Job] | `email` unique | Skills stored lower-case and unique (a setter), max 30; savedJobs max 200 |
+| `jobs` | title, description, location, salary {min, max, currency}, skills[], type, status, recruiter (ref), closedAt, timestamps | text (title ×5, description ×1); `{status, createdAt}`; `{status, skills}`; `recruiter` | `pre('validate')` checks min ≤ max; at least one skill |
+| `applications` | job (ref), applicant (ref), resume {fileId, filename, size}, coverLetter, status, history[{status, at}], timestamps | `{job, applicant}` **unique**; `{applicant, createdAt}` | No double-applying is a database guarantee |
+| `sessions` | _id (session id), data (JSON string), expires | TTL on `expires` | MongoDB deletes expired sessions itself |
+| `resumes.files` / `resumes.chunks` | GridFS metadata and 255 kB chunks | (GridFS's own) | Survive Render restarts |
+
+**Reference vs embed.** Jobs reference their recruiter and applications reference both job and applicant: those things change independently (a company renames itself) and are queried on their own. An application's status history is *embedded*: it belongs to one application, is always read with it and stays small.
+
+**Why `savedJobs` lives on the applicant.** It's always read from the applicant's side ("my saved jobs"), is bounded (200) and needs no data of its own. If we needed "how many people saved this job" at scale, a separate `saves` collection with an index on `job` would be better.
+
+**Two validation layers.** express-validator checks requests (Phases 3–5); the schemas check again (required, lengths, enums, email format, salary range), so a code path that skips the first layer (the seed script, a future admin tool) still can't save bad data.
 
 ---
 
@@ -120,6 +141,8 @@ Known from planning: the login limiter is in memory (one instance only); log fil
 | 1 | Planning: the brief stores résumés as a "path" and sends email with Nodemailer, but Render's free plan wipes the disk on restart and blocks SMTP ports 25/465/587 (since Sept 2025) | Hosting constraints, not code | Decided with the owner: GridFS for files (inside MongoDB, survives restarts) and free SMTP on port 2525, with a free fallback (PROJECT_SPEC B-Q1, B-Q2). Lesson: check the host's limits before designing file and email features |
 | 2 | Phase 1: npm installed Mongoose 9, Express 5, EJS 7 and dotenv 18, newer than most tutorials | Major versions changed APIs: Mongoose 9 `pre('save')` hooks no longer receive `next`; Express 5's `req.query` is a getter re-parsed on each read, so validators can't write sanitised values back into it; dotenv 17+ prints a banner on every load | Read the installed packages' type definitions before writing code; hooks are `async function`s that return or throw; controllers read input only through express-validator's `matchedData()`; `dotenv.config({ quiet: true })`. Lesson: check the installed major version, not the tutorial's |
 | 3 | Phase 1: a missing database could hang start-up | Mongoose waits 30 s by default to find a server, with no message | `serverSelectionTimeoutMS: 5000`, connect before `listen`, and a clear "Is it running, and is MONGODB_URI right?" error with exit code 1 (checked by starting with a wrong port) |
+| 4 | Phase 2: `npm run seed` printed nothing and did nothing | The "am I run as a script?" check compared `import.meta.url` (spaces encoded as `%20`) with `process.argv[1]` (real spaces); the project folder's name has spaces | Compare `fileURLToPath(import.meta.url)` with `path.resolve(process.argv[1])`. Lesson: never build or compare file URLs by string concatenation |
+| 5 | Phase 2: the status-workflow test "refuses unknown statuses" crashed with `TRANSITIONS[current] is not iterable` | The transitions were a plain object; `TRANSITIONS['__proto__']` returns `Object.prototype`, which is truthy, so a crafted status got past the "known status?" check | A `Map` (only its own keys exist). Lesson: never index a plain object with user input; a negative test with `__proto__` found it before any route used it |
 
 ---
 
@@ -155,5 +178,29 @@ Helmet isn't a course tool and the headers are a few lines. Serving Bootstrap an
 
 **Q10. Why `node --test` and `fetch` instead of Jest and supertest?** · *Complexity: 2/5*
 They're built into Node 22+, so there's nothing to install, and the course teaches them. The integration tests start the real app on a random port and send real HTTP requests, so cookies, headers and status codes are tested exactly as a client sees them.
+
+**Q11. Why store skills in lower case with a Mongoose setter?** · *Complexity: 2/5*
+Search, ranking and recommendations all compare skills. A setter runs on every write path (API, portal, seed), so "Node.js", " node.js " and "NODE.JS" become one value and comparisons are a plain equality or a Set lookup.
+
+**Q12. How is double-applying prevented?** · *Complexity: 3/5*
+A unique compound index on `{ job, applicant }`. Checking "has this person applied?" in code first isn't enough: two requests at the same moment can both pass the check. The index makes the second insert fail with error 11000, which the error middleware turns into a 409.
+
+**Q13. Why is the password field `select: false`?** · *Complexity: 2/5*
+So normal queries never load the hash, and it can't leak through a forgotten `toJSON` or a log line. Login asks for it explicitly with `.select('+password')`. The JSON transform also deletes it, as a second guard.
+
+**Q14. Why bcrypt, and what is the cost factor?** · *Complexity: 3/5*
+bcrypt is slow on purpose and salts every hash, so equal passwords get different hashes and a leaked database is expensive to crack. Cost 12 means 2¹² rounds (about 0.2 s per hash). Tests use cost 4 with the same code path, so hundreds of test logins stay fast. bcrypt only reads the first 72 bytes, so the validator caps passwords at 72.
+
+**Q15. Why a hand-written session store instead of connect-mongo or MemoryStore?** · *Complexity: 3/5*
+MemoryStore loses every login on restart and grows forever. express-session accepts any object with `get`, `set`, `destroy` and `touch`, so a small class over a Mongoose model is enough. A TTL index deletes expired sessions; `get` also checks `expires`, because the TTL monitor runs only about once a minute.
+
+**Q16. What is GridFS and why use it for résumés?** · *Complexity: 3/5*
+GridFS stores a file as metadata in `resumes.files` and 255 kB pieces in `resumes.chunks`, so files can exceed MongoDB's 16 MB document limit and are streamed in and out. Here it's used because Render's free disk is wiped on every restart; files in Atlas survive. The trade-off is database storage (Atlas free tier: 512 MB) and no CDN, fine for 2 MB résumés.
+
+**Q17. When do you embed and when do you reference in MongoDB?** · *Complexity: 3/5*
+Embed what belongs to one parent, is read with it and stays bounded (an application's status history). Reference what has its own life or is shared (the recruiter behind many jobs, the applicant behind many applications). Embedding saves a lookup; referencing avoids copies that go out of date.
+
+**Q18. How does the seed script avoid wiping the wrong database?** · *Complexity: 2/5*
+It refuses `NODE_ENV=production`, asks "Continue? (y/N)" with `readline`, and refuses any non-local database unless `--remote` is passed and the database name is typed back exactly.
 
 *(More questions added in every phase.)*

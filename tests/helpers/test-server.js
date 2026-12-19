@@ -5,6 +5,7 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { connectDatabase, disconnectDatabase } from '../../src/config/database.js';
 import { createApp } from '../../src/app.js';
+import '../../src/models/index.js';
 
 export async function startTestServer() {
   if (mongoose.connection.readyState !== 1) await connectDatabase();
