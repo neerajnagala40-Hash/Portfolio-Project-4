@@ -69,7 +69,7 @@
 3. ✅ **Pushed** (2026-12-19): public repo `Portfolio-Project-4`, branch `main`, topics added. The owner chose to push before the browser checks; Atlas is connected at deploy time.
 4. **Deploy (owner accounts needed, Claude gives click-by-click help):**
    - ✅ MongoDB Atlas (2026-12-19): M0 cluster `hirehub` (AWS Mumbai), user `hirehub-app` (readWriteAnyDatabase), IP list 0.0.0.0/0 + owner's IP, connection string ends in `/hirehub`, ping ok, demo data seeded.
-   - Free SMTP account (e.g. Brevo) → SMTP login for port 2525; verify a sender address for MAIL_FROM.
+   - ✅ Brevo (2026-12-19): free plan (300 emails/day), owner's Gmail verified as sender ("free address" warning accepted: no paid domain, emails may land in Spam), SMTP key `hirehub-render` (standard). **The key expires after 1 year, or after 90 days without any email sent**: if live emails stop, generate a new key in Brevo → SMTP & API and update `SMTP_PASS` on Render. Brevo's "authorized IPs" must stay off (Render has no fixed IPs).
    - Render: New → Blueprint → this repo → paste MONGODB_URI, SMTP_*, MAIL_FROM (and optionally OPS_USER/OPS_PASSWORD, CORS_ORIGINS).
    - Seed the live demo once: `MONGODB_URI=<atlas uri> npm run seed -- --remote` (type the database name to confirm).
    - Check the live site against TESTING.md (real env variables), check the email arrives, then create `v1-live`.
@@ -151,4 +151,4 @@
 ### 2026-12-19: deployment started (Atlas)
 - Owner asked for step-by-step Atlas guidance; render.yaml region set to singapore to match the Atlas cluster.
 - Atlas done: cluster `hirehub` (M0, AWS Mumbai). Atlas auto-created an admin user whose password appeared in a screenshot → deleted it; created `hirehub-app` (readWriteAnyDatabase). The new password also appeared in a screenshot → owner reset it. IP access list: 0.0.0.0/0 (Render) + owner's IP. `mongosh` ping `{ ok: 1 }`; `npm run seed -- --remote` seeded the live demo data. Password entered with `read -s` so it never shows on screen or in chat.
-- Next: free SMTP account (Brevo), then Render Blueprint.
+- Brevo done (see open items). Next: Render Blueprint.
