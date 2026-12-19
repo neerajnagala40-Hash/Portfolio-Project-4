@@ -69,6 +69,10 @@ export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter
   // Docs and /ops before the portal router: they need no session or CSRF cookie.
   app.use(createDocsRouter());
   app.use(createOpsRouter(ops ? { ops } : undefined));
+  // TEMPORARY diagnostic (removed in the next commit): echoes the caller's own proxy chain.
+  app.get('/healthz/proxy', function proxyDiagnostic(req, res) {
+    res.json({ ip: req.ip, ips: req.ips, forwardedFor: req.get('x-forwarded-for'), socket: req.socket.remoteAddress, headers: Object.keys(req.headers).filter(function proxyish(h) { return /forward|client|cf-|real|render/i.test(h); }) });
+  });
   app.use('/api', createApiRouter({ loginLimiter: apiLoginLimiter }));
   app.use('/', createWebRouter({ sessionMiddleware, loginLimiter }));
 
