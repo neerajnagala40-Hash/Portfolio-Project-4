@@ -50,7 +50,16 @@ The Chrome extension wasn't connected during Phase 7, so these are open for the 
 - [x] Keyboard only: skip link first, 3px focus ring on every link, field and button (dashboard, job form, register), error summary takes focus and its links jump to the field, status buttons work with Enter (2026-12-19). Navbar toggle not keyboard-tested: the browser window could not be narrowed
 - [x] Browser console: no errors on the portal pages, the live `/register` and the live `/api-docs` (all 14 operations rendered); Socket.io connected (2026-12-19)
 - [x] Live update: applied through the API with the dashboard open → toast, latest-applications list, the job's row **and the summary cards** update without a refresh (the cards were fixed during this check)
-- [ ] Lighthouse (accessibility, best practices) on `npm start`, not nodemon
+- [x] Lighthouse 12.8 on the **live** site (production server, 2026-12-19), desktop and mobile:
+
+  | Page | Performance | Accessibility | Best practices | SEO |
+  |---|---|---|---|---|
+  | `/` home | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+  | `/login` | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+  | `/register` | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+  | `/api-docs` (Swagger UI) | 95 / 77 | 89 / 89 | 96 / 93 | 80 / 80 |
+
+  (desktop / mobile). Every point lost on `/api-docs` comes from the Swagger UI library's own page: no viewport or meta description in its template, its heading levels and unlabelled server dropdown, and about 1 MB of its JavaScript (about 4 s first paint on Lighthouse's throttled phone). Left as is: it's a developer tool page, and fixing it would mean replacing the library's HTML.
 
 ---
 
