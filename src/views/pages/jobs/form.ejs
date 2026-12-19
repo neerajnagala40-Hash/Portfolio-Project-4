@@ -1,0 +1,42 @@
+<nav aria-label="Breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+  <% if (job) { %><li class="breadcrumb-item"><a href="/jobs/<%= job._id %>"><%= job.title %></a></li><% } %>
+  <li class="breadcrumb-item active" aria-current="page"><%= job ? 'Edit' : 'Post a job' %></li>
+</ol></nav>
+<div class="row"><div class="col-lg-8">
+  <h1 class="h3 mb-3"><%= job ? 'Edit job' : 'Post a job' %></h1>
+  <%- include('../../partials/form-summary', { errors }) %>
+  <form method="post" action="<%= job ? '/jobs/' + job._id + '/edit' : '/jobs' %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../../partials/field', { name: 'title', label: 'Job title', value: values.title, error: errors.title, required: true }) %>
+    <%- include('../../partials/field', { name: 'description', label: 'Description', type: 'textarea', rows: 8, value: values.description, error: errors.description, hint: 'What the role involves and who you are looking for (20–5,000 characters).', required: true }) %>
+    <div class="row">
+      <div class="col-md-6"><%- include('../../partials/field', { name: 'location', label: 'Location', value: values.location, error: errors.location, hint: 'A city, or "Remote".', required: true }) %></div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label fw-semibold" for="field-type">Job type <span class="text-danger" aria-hidden="true">*</span></label>
+        <select class="form-select<%= errors.type ? ' is-invalid' : '' %>" id="field-type" name="type" required <%- errors.type ? 'aria-invalid="true" aria-describedby="field-type-error"' : '' %>>
+          <% jobTypes.forEach(function typeOption(type) { %><option value="<%= type %>" <%= values.type === type ? 'selected' : '' %>><%= fmt.capitalise(type) %></option><% }) %>
+        </select>
+        <% if (errors.type) { %><div id="field-type-error" class="invalid-feedback d-block"><%= errors.type %></div><% } %>
+      </div>
+    </div>
+    <%- include('../../partials/field', { name: 'skills', label: 'Required skills', value: values.skills, error: errors.skills, hint: 'Separate skills with commas, for example: Node.js, MongoDB, REST API. Applicants are ranked by how many they have.', required: true }) %>
+    <fieldset class="mb-3">
+      <legend class="form-label fw-semibold fs-6">Salary range (yearly, optional)</legend>
+      <div class="row">
+        <div class="col-sm-4"><%- include('../../partials/field', { name: 'salaryMin', label: 'Minimum', type: 'number', inputmode: 'numeric', min: 0, value: values.salaryMin, error: errors.salaryMin }) %></div>
+        <div class="col-sm-4"><%- include('../../partials/field', { name: 'salaryMax', label: 'Maximum', type: 'number', inputmode: 'numeric', min: 0, value: values.salaryMax, error: errors.salaryMax }) %></div>
+        <div class="col-sm-4 mb-3">
+          <label class="form-label fw-semibold" for="field-currency">Currency</label>
+          <select class="form-select" id="field-currency" name="currency">
+            <% currencies.forEach(function currencyOption(currency) { %><option value="<%= currency %>" <%= values.currency === currency ? 'selected' : '' %>><%= currency %></option><% }) %>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary"><%= job ? 'Save changes' : 'Publish job' %></button>
+      <a class="btn btn-outline-secondary" href="<%= job ? '/jobs/' + job._id : '/dashboard' %>">Cancel</a>
+    </div>
+  </form>
+</div></div>

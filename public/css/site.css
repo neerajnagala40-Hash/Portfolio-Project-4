@@ -82,3 +82,6 @@ main:focus { outline: none; }
 .stat-card .display-6 { color: var(--brand); }
 
 .table > :not(caption) > * > * { vertical-align: middle; }
+
+/* Keeps the line breaks a recruiter typed in a description (inline styles are blocked by the CSP). */
+.text-pre-line { white-space: pre-line; }

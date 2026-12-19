@@ -1,0 +1,80 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <a class="btn btn-primary" href="/jobs/new">Post a job</a>
+</div>
+
+<section aria-labelledby="stats-heading" class="mb-4">
+  <h2 id="stats-heading" class="visually-hidden">Summary</h2>
+  <div class="row g-3">
+    <% [['Open jobs', stats.openJobs], ['Applications', stats.applications], ['New (not reviewed)', stats.newApplications], ['Shortlisted', stats.shortlisted], ['Hired', stats.hired]].forEach(function statCard([label, value]) { %>
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card stat-card h-100"><div class="card-body">
+          <p class="display-6 fw-semibold mb-0"><%= value %></p>
+          <p class="mb-0"><%= label %></p>
+        </div></div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<div class="row g-4">
+  <section class="col-lg-8" aria-labelledby="jobs-heading">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 id="jobs-heading" class="h5 mb-0">Your jobs</h2>
+      <nav aria-label="Filter jobs by status">
+        <ul class="nav nav-pills small">
+          <% [['all', 'All'], ['open', 'Open'], ['closed', 'Closed']].forEach(function filterLink([value, label]) { %>
+            <li class="nav-item"><a class="nav-link py-1 px-2<%= statusFilter === value ? ' active' : '' %>" <%- statusFilter === value ? 'aria-current="page"' : '' %> href="/dashboard?status=<%= value %>"><%= label %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+    </div>
+    <% if (jobs.length === 0) { %>
+      <div class="card"><div class="card-body">
+        <% if (stats.totalJobs === 0) { %>
+          <p class="mb-2">You haven't posted a job yet.</p>
+          <a class="btn btn-primary btn-sm" href="/jobs/new">Post your first job</a>
+        <% } else { %>
+          <p class="mb-0">No <%= statusFilter %> jobs.</p>
+        <% } %>
+      </div></div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white border">
+          <caption class="visually-hidden">Your jobs with application counts</caption>
+          <thead class="table-light">
+            <tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col" class="text-end">Applicants</th><th scope="col" class="text-end">New</th><th scope="col">Posted</th></tr>
+          </thead>
+          <tbody>
+            <% jobs.forEach(function jobRow(job) { %>
+              <tr data-job-id="<%= job._id %>">
+                <td><a class="fw-semibold" href="/jobs/<%= job._id %>"><%= job.title %></a><div class="small text-body-secondary"><%= job.location %> · <%= fmt.capitalise(job.type) %></div></td>
+                <td><span class="badge rounded-pill <%= job.status === 'open' ? 'status-hired' : 'text-bg-secondary' %>"><%= fmt.capitalise(job.status) %></span></td>
+                <td class="text-end" data-count="total"><%= job.counts.total %></td>
+                <td class="text-end" data-count="applied"><%= job.counts.applied || 0 %></td>
+                <td class="text-nowrap"><%= fmt.formatDate(job.createdAt) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <%- include('../partials/pager', { pagination, baseUrl: '/dashboard?status=' + statusFilter + '&' }) %>
+    <% } %>
+  </section>
+
+  <section class="col-lg-4" aria-labelledby="recent-heading">
+    <h2 id="recent-heading" class="h5">Latest applications</h2>
+    <ul class="list-group" id="recent-applications">
+      <% if (recent.length === 0) { %>
+        <li class="list-group-item" data-empty>No applications yet. New ones appear here live.</li>
+      <% } %>
+      <% recent.forEach(function recentItem(application) { %>
+        <li class="list-group-item">
+          <a href="/jobs/<%= application.job && application.job._id %>"><%= application.applicant ? application.applicant.name : 'Deleted applicant' %></a>
+          applied for <%= application.job ? application.job.title : 'a removed job' %>
+          <div class="small text-body-secondary"><%= fmt.formatDateTime(application.createdAt) %> · <%- include('../partials/status-badge', { status: application.status }) %></div>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,17 @@
+<%#
+  One labelled form field with its error message, wired for screen readers:
+  aria-invalid marks the field, aria-describedby reads the hint and error.
+  Locals: name, label, value, error, type ('text' | 'email' | 'password' | 'textarea' | 'number'),
+  hint, autocomplete, required, rows, inputmode, min
+%>
+<% const fieldId = 'field-' + name; const describedBy = [locals.hint ? fieldId + '-hint' : '', locals.error ? fieldId + '-error' : ''].filter(Boolean).join(' '); %>
+<div class="mb-3">
+  <label class="form-label fw-semibold" for="<%= fieldId %>"><%= label %><% if (locals.required) { %> <span class="text-danger" aria-hidden="true">*</span><% } %></label>
+  <% if (locals.hint) { %><div id="<%= fieldId %>-hint" class="form-text mt-0 mb-1"><%= hint %></div><% } %>
+  <% if (locals.type === 'textarea') { %>
+    <textarea class="form-control<%= locals.error ? ' is-invalid' : '' %>" id="<%= fieldId %>" name="<%= name %>" rows="<%= locals.rows || 6 %>" <%= locals.required ? 'required' : '' %> <%- describedBy ? `aria-describedby="${describedBy}"` : '' %> <%- locals.error ? 'aria-invalid="true"' : '' %>><%= locals.value || '' %></textarea>
+  <% } else { %>
+    <input class="form-control<%= locals.error ? ' is-invalid' : '' %>" id="<%= fieldId %>" name="<%= name %>" type="<%= locals.type || 'text' %>" value="<%= locals.value || '' %>" <%= locals.required ? 'required' : '' %> <%- locals.autocomplete ? `autocomplete="${autocomplete}"` : '' %> <%- locals.inputmode ? `inputmode="${inputmode}"` : '' %> <%- locals.min !== undefined ? `min="${min}"` : '' %> <%- describedBy ? `aria-describedby="${describedBy}"` : '' %> <%- locals.error ? 'aria-invalid="true"' : '' %>>
+  <% } %>
+  <% if (locals.error) { %><div id="<%= fieldId %>-error" class="invalid-feedback d-block"><%= error %></div><% } %>
+</div>

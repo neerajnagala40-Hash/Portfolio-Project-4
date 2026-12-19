@@ -11,14 +11,23 @@ import securityHeaders from './middleware/security-headers.js';
 import requestLogger from './middleware/request-logger.js';
 import notFound from './middleware/not-found.js';
 import errorHandler from './middleware/error-handler.js';
-import webRoutes from './routes/web/index.js';
+import { createWebRouter } from './routes/web/index.js';
+import { createSessionMiddleware } from './middleware/session.js';
+import { createLoginLimiter } from './middleware/login-limiter.js';
 import apiRoutes from './routes/api/index.js';
+import * as viewHelpers from './views/helpers.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
-export function createApp() {
+// Options let tests inject a login limiter with a fake clock.
+export function createApp({ loginLimiter = createLoginLimiter() } = {}) {
   const app = express();
+  // Created once and shared: Socket.io (server.js) reads the same sessions
+  // to know which recruiter a live connection belongs to.
+  const sessionMiddleware = createSessionMiddleware();
+  app.locals.sessionMiddleware = sessionMiddleware;
+  app.locals.loginLimiter = loginLimiter;
 
   // Render puts one proxy in front of the app; without this, req.secure is
   // false and req.ip is the proxy's address (which would put every user in
@@ -30,6 +39,7 @@ export function createApp() {
   app.set('views', path.join(here, 'views'));
   app.use(expressLayouts);
   app.set('layout', 'layouts/main');
+  app.locals.fmt = viewHelpers;
 
   app.use(securityHeaders);
   app.use(requestLogger);
@@ -53,7 +63,7 @@ export function createApp() {
   });
 
   app.use('/api', apiRoutes);
-  app.use('/', webRoutes);
+  app.use('/', createWebRouter({ sessionMiddleware, loginLimiter }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -1,0 +1,14 @@
+<div class="row justify-content-center">
+  <div class="col-sm-10 col-md-7 col-lg-5">
+    <h1 class="h3 mb-3">Log in to HireHub</h1>
+    <%- include('../../partials/form-summary', { errors }) %>
+    <form method="post" action="/login" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <%- include('../../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, autocomplete: 'username', required: true }) %>
+      <%- include('../../partials/field', { name: 'password', label: 'Password', type: 'password', value: '', error: errors.password, autocomplete: 'current-password', required: true }) %>
+      <button type="submit" class="btn btn-primary w-100">Log in</button>
+    </form>
+    <p class="mt-3">New to HireHub? <a href="/register">Create a recruiter account</a>.</p>
+  </div>
+</div>

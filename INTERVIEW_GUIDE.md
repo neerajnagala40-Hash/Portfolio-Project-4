@@ -3,7 +3,7 @@
 > The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
 > Written **alongside** the code, phase by phase.
 
-**Progress:** Phase 0 (planning) ✅ · Phases 1–2 ✅ · Phases 3–8 ⬜
+**Progress:** Phase 0 (planning) ✅ · Phases 1–3 ✅ · Phases 4–8 ⬜
 
 ---
 
@@ -12,7 +12,8 @@
 
 **Who it's for:** recruiters and job seekers; for hiring managers, evidence of backend and database skill (two auth models, schema design, uploads, email, logging, API docs, tests).
 
-**Main user flows:** *(filled in as built)*
+**Main user flows:**
+- *Recruiter:* register (or log in) → dashboard (open jobs, application counts, latest applications) → post a job (title, description, location, type, required skills, salary range) → open a job to see applicants ranked by skill match → shortlist / reject / hire (the applicant is emailed) → download a résumé → close the job when it's filled.
 
 ---
 
@@ -126,6 +127,16 @@ Planned: skill-match ranking (Set + sort), skip/limit pagination (and its O(skip
 
 **Logging (Phase 1).** Winston: coloured console locally, JSON on the console in production (Render keeps it), rotating files in `logs/` locally. A redaction format replaces passwords, tokens, cookies and CSRF tokens anywhere in a log entry. Every request gets an id (`X-Request-Id`) and one log line with method, path (not the query string), status and time. The last 50 warnings/errors are kept in memory for the `/ops` page.
 
+**Recruiter sessions (Phase 3).** express-session with the custom Mongo store; cookie `hirehub.sid` is `httpOnly`, `SameSite=Lax`, `Secure` in production, 8 hours rolling. `saveUninitialized: false`, so anonymous visitors create no session documents. `req.session.regenerate()` at login (no session fixation); `destroy()` and clearing the cookie at logout. Portal pages send `Cache-Control: no-store`.
+
+**CSRF (Phase 3).** Own middleware, "signed double submit": a random 32-byte token in a signed, `httpOnly` cookie (cookie-parser) and in a hidden `_csrf` field of every form; unsafe requests must send both, compared with `crypto.timingSafeEqual`. Rotated at login and logout. Why a cookie rather than the session (a change to plan B7): anonymous forms (login, register) are protected without creating a session per visitor. The API needs no CSRF token: it reads `Authorization: Bearer`, which a browser never adds by itself.
+
+**Login protection (Phase 3).** `src/lib/attempt-limiter.js` (pure, injectable clock) counts failures in a 15-minute window: 5 per IP + email, 30 per IP. Blocked logins get 429 with `Retry-After`. Same "Invalid email or password" message, and the same bcrypt work (a dummy hash) for unknown emails, so neither the text nor the response time reveals which emails exist. Memory is capped at 10,000 keys.
+
+**Authorisation (Phase 3).** Every job query includes `recruiter: req.recruiter._id`; another recruiter's job answers 404 (not 403), so ids reveal nothing. Forms are copied field by field from `matchedData()`, so posting `status=closed` or `recruiter=…` changes nothing. The post-login redirect (`next`) only accepts a local path (`/x`, never `//evil.example`).
+
+**Injection (Phase 3).** Every input rule starts with `isString()`, so repeated form fields (arrays) and JSON objects such as `{ "$gt": "" }` are refused before they reach a query; urlencoded forms are parsed with `extended: false` (no nested objects). Output is escaped by EJS (`<%= %>`), never on input.
+
 **Testing (Phase 1).** `node:test` + `node:assert/strict`. Integration tests start the real app on a random port and use Node's `fetch` through a small client with a cookie jar (`tests/helpers`). Test files run one at a time (`--test-concurrency=1`) because they share one database.
 
 ---
@@ -143,6 +154,7 @@ Known from planning: the login limiter is in memory (one instance only); log fil
 | 3 | Phase 1: a missing database could hang start-up | Mongoose waits 30 s by default to find a server, with no message | `serverSelectionTimeoutMS: 5000`, connect before `listen`, and a clear "Is it running, and is MONGODB_URI right?" error with exit code 1 (checked by starting with a wrong port) |
 | 4 | Phase 2: `npm run seed` printed nothing and did nothing | The "am I run as a script?" check compared `import.meta.url` (spaces encoded as `%20`) with `process.argv[1]` (real spaces); the project folder's name has spaces | Compare `fileURLToPath(import.meta.url)` with `path.resolve(process.argv[1])`. Lesson: never build or compare file URLs by string concatenation |
 | 5 | Phase 2: the status-workflow test "refuses unknown statuses" crashed with `TRANSITIONS[current] is not iterable` | The transitions were a plain object; `TRANSITIONS['__proto__']` returns `Object.prototype`, which is truthy, so a crafted status got past the "known status?" check | A `Map` (only its own keys exist). Lesson: never index a plain object with user input; a negative test with `__proto__` found it before any route used it |
+| 6 | Phase 3: the job description kept its line breaks with an inline `style="white-space: pre-line"`, which the CSP (`style-src 'self'`) would block in the browser | Inline style attributes count as inline styles under CSP | A `.text-pre-line` class in `site.css`, and a check that no view contains `style="`. Lesson: a strict CSP shapes how views are written, not only which scripts load |
 
 ---
 
@@ -202,5 +214,29 @@ Embed what belongs to one parent, is read with it and stays bounded (an applicat
 
 **Q18. How does the seed script avoid wiping the wrong database?** · *Complexity: 2/5*
 It refuses `NODE_ENV=production`, asks "Continue? (y/N)" with `readline`, and refuses any non-local database unless `--remote` is passed and the database name is typed back exactly.
+
+**Q19. How does your CSRF protection work, and why does only the portal need it?** · *Complexity: 4/5*
+The browser adds cookies to any request to our site, even one started by another site's form, so a cookie login alone can be abused. Each form carries a random token that also sits in a signed, httpOnly cookie; the server accepts a POST only if both match. Another site can make the browser send the cookie but can't read it, so it can't fill in the field. The API uses a Bearer token that a browser never attaches by itself, so cross-site requests arrive unauthenticated.
+
+**Q20. Why regenerate the session at login?** · *Complexity: 3/5*
+Session fixation: if an attacker can plant a session id in a victim's browser before login and the id stays the same afterwards, the attacker's copy becomes logged in. `regenerate()` issues a new id, so a planted one is worthless. A test plants an id and checks it changes.
+
+**Q21. How does the login limiter work, and what are its limits?** · *Complexity: 4/5*
+A class keeps a `Map` from key to `{ failures, windowStart }`. Five failures for one IP + email within 15 minutes block that pair; 30 failures from one IP block the IP; the response is 429 with `Retry-After`. A success clears the pair. The clock is injected, so tests move time instead of waiting. Limits: memory only (reset on restart, not shared between instances: Redis at scale), and an attacker with many IPs gets 5 tries per IP per account, which a per-account lock or CAPTCHA would address.
+
+**Q22. How do you stop login responses from revealing which emails have accounts?** · *Complexity: 3/5*
+One message for both cases, and for an unknown email the code still runs a bcrypt comparison against a dummy hash, so the response takes the same time. (Registration must say "already exists", which a limiter would also cover.)
+
+**Q23. Why 404 and not 403 for another recruiter's job?** · *Complexity: 2/5*
+403 confirms that the id exists. Every query is scoped to the logged-in recruiter (`{ _id, recruiter }`), so someone else's job simply isn't found.
+
+**Q24. What is mass assignment and how is it prevented?** · *Complexity: 3/5*
+Passing `req.body` straight to `Model.create()` lets a client set any field, for example `status: 'hired'` or someone else's `recruiter` id. Controllers only use `matchedData()`, the fields a validation rule declared, and copy them one by one; the recruiter id comes from the session. A test posts extra fields and checks they're ignored.
+
+**Q25. How do you prevent an open redirect after login?** · *Complexity: 2/5*
+The `next` value must match a local path (`/` followed by anything but another `/` or `\`); otherwise the user goes to `/dashboard`. `//evil.example` is a protocol-relative URL to another site, so it's refused.
+
+**Q26. Express 5: why are there no try/catch blocks in async controllers?** · *Complexity: 3/5*
+Express 5 catches a rejected promise from a handler and passes the error to `next()`, so a thrown `NotFoundError` reaches the error middleware by itself. In Express 4 an async error was an unhandled rejection unless wrapped. Controllers only catch errors they handle specially (duplicate email → re-render the form).
 
 *(More questions added in every phase.)*

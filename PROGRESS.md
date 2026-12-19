@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phases 1–2 ✅ (2026-12-19). **Next: Phase 3** (recruiter portal). Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–3 ✅ (2026-12-19). **Next: Phase 4** (applicant REST API). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -11,7 +11,7 @@
 | 0 | Planning: course check, differences, decisions, docs | ✅ Done | 2026-12-19 |
 | 1 | Express + ESM setup, git, folders, config (dev/test/prod), local MongoDB, Winston, AppError + error middleware, security headers, `/healthz`, test setup | ✅ Done | 2026-12-19 |
 | 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ✅ Done | 2026-12-19 |
-| 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ⬜ | |
+| 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ✅ Done | 2026-12-19 |
 | 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ⬜ | |
 | 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ⬜ | |
 | 6 | Swagger (test-checked), Postman collection, `/ops`, CORS, logging review | ⬜ | |
@@ -42,6 +42,9 @@
 | Validation status | Validation failures (express-validator and Mongoose) are 400 `VALIDATION_FAILED`, as in B12 | Claude (delegated), 2026-12-19 |
 | Seeding the live demo | `npm run seed` refuses `NODE_ENV=production` and any remote database unless `--remote` is passed **and** the database name is typed back; that is how the live Atlas demo data gets created at deploy time | Claude (delegated), 2026-12-19 |
 | Demo logins | Recruiter `recruiter@hirehub.demo` / `Recruiter#2026`; applicant `applicant@hirehub.demo` / `Applicant#2026` (public on purpose, demo data only) | Claude (delegated), 2026-12-19 |
+| CSRF token location (changes B7) | Signed double-submit cookie (cookie-parser) instead of a token in the session, so login/register forms are protected without creating a session document for every anonymous visitor (Atlas free tier); same protection, OWASP-recommended pattern. Flash messages also use a signed cookie | Claude (delegated), 2026-12-19 |
+| Login limiter keys | 5 failures per IP + email and 30 per IP, 15-minute window (B9 plus an IP-wide cap) | Claude (delegated), 2026-12-19 |
+| Portal updates | HTML forms can only GET/POST, so edit/close/reopen are `POST /jobs/:id/edit|close|reopen` (no method-override package) | Claude (delegated), 2026-12-19 |
 | Tests on Render | Render's build runs unit tests only (no database there); the full suite runs locally before every push | Claude (delegated), 2026-12-19 |
 
 ---
@@ -85,3 +88,9 @@
 - Plugins: password (bcrypt hook, `comparePassword`, timing-safe dummy compare), toJSON (`id`, no hash). Skills normalised by a setter (`src/lib/skills.js`); status workflow in `src/lib/status-workflow.js` (a Map, see guide §10 #5).
 - Custom `MongoSessionStore`, GridFS file service, `scripts/simple-pdf.js` (valid PDFs with no library), `npm run seed` with readline confirmation and production/remote refusal.
 - Tests: 40 passing.
+
+### 2026-12-19: Phase 3 (recruiter portal)
+- Sessions (custom store, regenerate at login), signed-cookie CSRF, signed-cookie flash messages, current-recruiter loader, login guard with safe `next`, login limiter (`src/lib/attempt-limiter.js`).
+- Shared validators (`src/validators/common.js`: `isString` first, `matchedData` only) and portal validators.
+- Controllers + views: register, login, logout, dashboard (stats, jobs with counts by one aggregation, latest applications, status filter, pagination), post / view / edit / close / reopen job. Accessible form partials (labels, hints, `aria-invalid`, error summary).
+- Tests: 70 passing.

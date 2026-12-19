@@ -1,0 +1,34 @@
+<nav aria-label="Breadcrumb"><ol class="breadcrumb small">
+  <li class="breadcrumb-item"><a href="/dashboard">Dashboard</a></li>
+  <li class="breadcrumb-item active" aria-current="page"><%= job.title %></li>
+</ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><%= job.title %></h1>
+    <p class="mb-0 text-body-secondary"><%= job.location %> · <%= fmt.capitalise(job.type) %> · <%= fmt.formatSalary(job.salary) %></p>
+    <p class="mb-0 small text-body-secondary">Posted <%= fmt.formatDate(job.createdAt) %><% if (job.closedAt) { %> · closed <%= fmt.formatDate(job.closedAt) %><% } %></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="badge rounded-pill fs-6 <%= job.status === 'open' ? 'status-hired' : 'text-bg-secondary' %>"><%= fmt.capitalise(job.status) %></span>
+    <a class="btn btn-outline-primary btn-sm" href="/jobs/<%= job._id %>/edit">Edit</a>
+    <form method="post" action="/jobs/<%= job._id %>/<%= job.status === 'open' ? 'close' : 'reopen' %>" class="m-0">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn-sm <%= job.status === 'open' ? 'btn-outline-danger' : 'btn-outline-primary' %>"><%= job.status === 'open' ? 'Close job' : 'Reopen job' %></button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <section class="col-lg-4 order-lg-2" aria-labelledby="details-heading">
+    <h2 id="details-heading" class="h5">Details</h2>
+    <p class="fw-semibold mb-1">Required skills</p>
+    <ul class="list-inline mb-3">
+      <% job.skills.forEach(function skillItem(skill) { %><li class="list-inline-item badge text-bg-light border mb-1"><%= skill %></li><% }) %>
+    </ul>
+    <p class="fw-semibold mb-1">Description</p>
+    <p class="job-description text-pre-line"><%= job.description %></p>
+  </section>
+  <section class="col-lg-8 order-lg-1" aria-labelledby="applicants-heading">
+    <%- include('../../partials/applicants', { job, applicants }) %>
+  </section>
+</div>
