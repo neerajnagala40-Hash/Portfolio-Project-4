@@ -154,4 +154,5 @@
 - Brevo done (see open items). Next: Render Blueprint.
 - Render live: https://hirehub-jcva.onrender.com. Claude's live checks: health (database up), all pages, HSTS + Secure cookies, CSP, `/ops` 401, search on Atlas data, 11-step end-to-end journey (temporary applicant on the demo domain).
 - Two live-only problems found and fixed: (1) seeded `@hirehub.demo` addresses would bounce at Brevo → emails to that domain are skipped; (2) the login limiter never blocked because Render has 3 proxy hops (`req.ip` was an internal address) → `TRUST_PROXY_HOPS`, default 3; verified live (5 failures → 429). Guide challenges #14–15.
-- Waiting on the owner: confirm a real email arrives (register in Swagger with their own address, apply), check Render's log for `Email: SMTP connection verified`, re-seed Atlas. Then `v1-live`.
+- ✅ Owner confirmed (2026-12-19): a real "Application received" email from the live site arrived in the Gmail **inbox** (not spam) via Brevo. Atlas re-seeded afterwards (2 recruiters, 9 jobs, 6 applicants, 11 applications), which removed the test applicants. Checkpoint branch `v1-live` created and pushed.
+- Still open: browser/visual checks + README screenshots (needs the Chrome extension), Lighthouse on the live site.

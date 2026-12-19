@@ -101,3 +101,10 @@ Add `OPS_USER=owner` and `OPS_PASSWORD=<12+ characters>` to `.env`, restart, ope
 
 ### F. Tests
 `npm test` → 149 passing.
+
+## Live site (2026-12-19, https://hirehub-jcva.onrender.com)
+- Health: database up (Atlas, Mumbai); every page 200, unknown page 404, `/ops` 401 without login.
+- HTTPS headers: HSTS, CSP, `Secure` + `HttpOnly` cookies, `nosniff`, `DENY` framing.
+- 11-step end-to-end journey (register → search → recommend → save → apply → duplicate 409 → fake PDF 400 → recruiter ranks → shortlist → applicant sees status → résumé download): all passed.
+- Login limiter: 5 wrong passwords → 6th gets 429 with `Retry-After` (after the proxy-hops fix).
+- Real email: "Application received" delivered by Brevo to a Gmail inbox.
