@@ -1,5 +1,7 @@
 // Recruiter job management: create, view, edit, close and reopen.
-import { Job } from '../../models/index.js';
+import { Job, Application } from '../../models/index.js';
+import { rankApplications } from '../../lib/ranking.js';
+import { APPLICATION_STATUSES, nextStatuses } from '../../lib/status-workflow.js';
 import { JOB_TYPES, CURRENCIES } from '../../models/job.js';
 import { NotFoundError } from '../../errors/app-error.js';
 import { formErrors, validData } from '../../validators/common.js';
@@ -113,7 +115,21 @@ export async function reopenJob(req, res) {
   res.redirect(`/jobs/${job._id}`);
 }
 
+// The job page: details plus every applicant ranked by skill match.
 export async function showJob(req, res) {
   const job = await loadOwnJob(req);
-  res.render('pages/jobs/show', { title: job.title, activeNav: 'dashboard', job, applicants: [] });
+  const statusFilter = APPLICATION_STATUSES.includes(req.query.status) ? req.query.status : 'all';
+  const applications = await Application.find({ job: job._id })
+    .populate('applicant', 'name email headline location skills')
+    .lean();
+  const counts = { all: applications.length };
+  for (const status of APPLICATION_STATUSES) counts[status] = 0;
+  for (const application of applications) counts[application.status] += 1;
+
+  // Ranked over all applications (so rank numbers stay the same when filtering), then filtered.
+  const ranked = rankApplications(job.skills, applications).map(function addRank(application, index) {
+    return { ...application, rank: index + 1, nextStatuses: nextStatuses(application.status) };
+  });
+  const applicants = statusFilter === 'all' ? ranked : ranked.filter(function byStatus(application) { return application.status === statusFilter; });
+  res.render('pages/jobs/show', { title: job.title, activeNav: 'dashboard', job, applicants, counts, statusFilter, statuses: APPLICATION_STATUSES });
 }

@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phases 1–4 ✅ (2026-12-19). **Next: Phase 5** (applications, uploads, email, live updates). Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–5 ✅ (2026-12-19). **Next: Phase 6** (Swagger, Postman, /ops, logging review). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -13,7 +13,7 @@
 | 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ✅ Done | 2026-12-19 |
 | 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ✅ Done | 2026-12-19 |
 | 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ✅ Done | 2026-12-19 |
-| 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ⬜ | |
+| 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ✅ Done | 2026-12-19 |
 | 6 | Swagger (test-checked), Postman collection, `/ops`, CORS, logging review | ⬜ | |
 | 7 | Quality pass + `TESTING.md` | ⬜ | |
 | 8 | README, `render.yaml`, guide finished, fresh clone → owner review → push → Atlas + Render → `v1-live` | ⬜ | |
@@ -46,6 +46,8 @@
 | Login limiter keys | 5 failures per IP + email and 30 per IP, 15-minute window (B9 plus an IP-wide cap) | Claude (delegated), 2026-12-19 |
 | Portal updates | HTML forms can only GET/POST, so edit/close/reopen are `POST /jobs/:id/edit|close|reopen` (no method-override package) | Claude (delegated), 2026-12-19 |
 | API details | Invalid `page`/`limit` give 400 (not silently clamped); job detail also shows closed jobs (`status: closed`); lists return a 200-character `summary`; `GET /api/applicants/me` added; recommendations skip jobs already applied to; JWT has `iss`/`aud` | Claude (delegated), 2026-12-19 |
+| Application details | `GET /api/applications/:id` added; my applications filter by status; emails go to the applicant (confirmation + each decision), the recruiter is told live (Socket.io) rather than by email; SMTP login is verified at start-up in production | Claude (delegated), 2026-12-19 |
+| Socket.io tests | The event → room wiring is tested with a fake `io` (no socket.io-client package); the real socket connection is checked in the browser in Phase 7 | Claude (delegated), 2026-12-19 |
 | Tests on Render | Render's build runs unit tests only (no database there); the full suite runs locally before every push | Claude (delegated), 2026-12-19 |
 
 ---
@@ -101,3 +103,9 @@
 - Pure `buildJobSearch` (text index + relevance, escaped location regex, `$all` skills, type), `escapeRegex`, `MinHeap`, `ranking.js` (Set-based match, rankApplications, top-k with heap).
 - Endpoints: register, login, jobs list/search/pagination, job detail, recommended, save/unsave (atomic limit), profile get/patch, saved jobs. CORS on `/api` only; API 404 inside the API router; presenters for every JSON shape.
 - Tests: 109 passing.
+
+### 2026-12-19: Phase 5 (applications)
+- Multer upload (memory, 2 MB, PDF type + `%PDF-` bytes), apply with GridFS storage and orphan clean-up, my applications (+ status filter), one application.
+- Recruiter: applicants ranked by skill match with matched/missing skills and match bar, status buttons from the state machine (conditional atomic update + history), résumé download streamed as an attachment.
+- EventEmitter bus (`onAsync` logs listener failures) → Nodemailer (JSON in tests, Ethereal in dev, SMTP 2525 in prod, timeouts, escaped templates) and Socket.io (session-authenticated rooms, live toast + dashboard counts).
+- Tests: 128 passing, no warnings.

@@ -10,6 +10,8 @@ import * as rules from '../../validators/api-validators.js';
 import * as auth from '../../controllers/api/auth-controller.js';
 import * as jobs from '../../controllers/api/jobs-controller.js';
 import * as applicants from '../../controllers/api/applicants-controller.js';
+import * as applications from '../../controllers/api/applications-controller.js';
+import { uploadResume } from '../../middleware/upload-resume.js';
 
 export function createApiRouter({ loginLimiter = createLoginLimiter() } = {}) {
   const router = express.Router();
@@ -45,6 +47,12 @@ export function createApiRouter({ loginLimiter = createLoginLimiter() } = {}) {
   router.get('/jobs/:id', rules.jobIdRule, rejectInvalid, jobs.getJob);
   router.post('/jobs/:id/save', requireApplicant, rules.jobIdRule, rejectInvalid, jobs.saveJob);
   router.delete('/jobs/:id/save', requireApplicant, rules.jobIdRule, rejectInvalid, jobs.unsaveJob);
+
+  // Auth before Multer: a request without a valid token is refused before
+  // its 2 MB upload is read into memory.
+  router.post('/jobs/:id/apply', requireApplicant, rules.jobIdRule, rejectInvalid, uploadResume, rules.applyRules, rejectInvalid, applications.apply);
+  router.get('/applications/me', requireApplicant, rules.myApplicationsRules, rejectInvalid, applications.myApplications);
+  router.get('/applications/:id', requireApplicant, rules.applicationIdRule, rejectInvalid, applications.getApplication);
 
   router.get('/applicants/me', requireApplicant, applicants.getMe);
   router.patch('/applicants/me', requireApplicant, rules.updateProfileRules, rejectInvalid, applicants.updateMe);

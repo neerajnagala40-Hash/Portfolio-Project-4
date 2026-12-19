@@ -3,7 +3,7 @@
 > The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
 > Written **alongside** the code, phase by phase.
 
-**Progress:** Phase 0 (planning) ✅ · Phases 1–4 ✅ · Phases 5–8 ⬜
+**Progress:** Phase 0 (planning) ✅ · Phases 1–5 ✅ · Phases 6–8 ⬜
 
 ---
 
@@ -97,7 +97,13 @@ The full, interactive reference is Swagger UI at `/api-docs` (spec at `/api-docs
 | PATCH | `/api/applicants/me` | Bearer | 200 `{ data }` | name, headline, location, skills only |
 | GET | `/api/applicants/me/saved-jobs` | Bearer | 200 `{ data, total }` | Newest saved first |
 
-*(Applications routes added in Phase 5.)*
+| POST | `/api/jobs/:id/apply` | Bearer | 201 `{ data: application }` | multipart: `resume` (PDF ≤ 2 MB, checked by its bytes), `coverLetter` ≤ 3,000; 400 not a PDF / missing, 404, 409 closed or already applied, 413 too big |
+| GET | `/api/applications/me` | Bearer | 200 `{ data, …page meta }` | `status`, `page`, `limit`; newest first |
+| GET | `/api/applications/:id` | Bearer | 200 `{ data }` | Own applications only (404 otherwise) |
+
+**Portal routes (HTML, session + CSRF):** `GET/POST /register`, `GET/POST /login`, `POST /logout`, `GET /dashboard`, `GET /jobs/new`, `POST /jobs`, `GET /jobs/:id` (applicants ranked), `GET/POST /jobs/:id/edit`, `POST /jobs/:id/close`, `POST /jobs/:id/reopen`, `POST /applications/:id/status`, `GET /applications/:id/resume`.
+
+**Events (Node EventEmitter):** `application.created` → confirmation email + Socket.io `application:new` to room `recruiter:<id>`; `application.statusChanged` → status email.
 
 ---
 
@@ -162,6 +168,12 @@ A unit test checks the heap against brute force ("score all, sort, take k") on 3
 
 **Injection (Phase 3).** Every input rule starts with `isString()`, so repeated form fields (arrays) and JSON objects such as `{ "$gt": "" }` are refused before they reach a query; urlencoded forms are parsed with `extended: false` (no nested objects). Output is escaped by EJS (`<%= %>`), never on input.
 
+**Uploads (Phase 5).** Multer with memory storage (nothing on disk), limits: 1 file, 2 MB, 5 fields, 10 kB per field. Three checks: the client's MIME type and `.pdf` name (cheap, fakeable), then the first bytes must be `%PDF-` (an `.exe` renamed to `.pdf` fails). Authentication runs **before** Multer, so anonymous requests can't make the server buffer 2 MB. Files go to GridFS; download names are sanitised (no quotes, slashes or accents) and sent as `attachment` with `nosniff`, so a hostile PDF never renders inside the portal's origin.
+
+**Email (Phase 5).** Nodemailer with 10/10/20-second connection/greeting/socket timeouts. Production: SMTP on port 2525 (Render's free plan blocks 25/465/587), login verified at start-up and logged. Development: an Ethereal inbox with preview links; offline, emails are logged instead. Tests: a JSON transport that keeps messages in memory. Emails are sent by event listeners after the response; failures are logged and never break the request. User values are HTML-escaped in templates; logs record only subject and message id.
+
+**Live updates (Phase 5).** Socket.io on the same HTTP server and port. The handshake runs the portal's own session middleware (`io.engine.use`), so only logged-in recruiters connect, each into a private room; anonymous sockets are disconnected. The client script uses `textContent` only, so names can't inject HTML; the payload has no email addresses.
+
 **Testing (Phase 1).** `node:test` + `node:assert/strict`. Integration tests start the real app on a random port and use Node's `fetch` through a small client with a cookie jar (`tests/helpers`). Test files run one at a time (`--test-concurrency=1`) because they share one database.
 
 ---
@@ -182,6 +194,8 @@ Known from planning: the login limiter is in memory (one instance only); log fil
 | 6 | Phase 3: the job description kept its line breaks with an inline `style="white-space: pre-line"`, which the CSP (`style-src 'self'`) would block in the browser | Inline style attributes count as inline styles under CSP | A `.text-pre-line` class in `site.css`, and a check that no view contains `style="`. Lesson: a strict CSP shapes how views are written, not only which scripts load |
 | 7 | Phase 4: saving a job twice answered 201 both times instead of 201 then 200 | `timestamps: true` makes Mongoose add `$set: { updatedAt }` to every `updateOne`, so `modifiedCount` was always 1 even when `$addToSet` added nothing | Pass `{ timestamps: false }` for the bookmark updates. Lesson: framework defaults can change the meaning of a database result; check what was actually sent |
 | 8 | Phase 4: unknown `/api/...` routes answered "Page not found" instead of the API message | Inside a router, `req.path` is relative to the mount point (`/nothing`, not `/api/nothing`) | Use `req.originalUrl`, and give the API router its own 404 so unknown API paths never pass through the portal's session middleware |
+| 9 | Phase 5: `safeFilename('Résumé.pdf')` gave `Re-sume-.pdf` | `normalize('NFKD')` splits "é" into "e" + a combining accent, and the accent was then replaced by "-" | Strip combining marks (`\u0300–\u036f`) after normalising. Lesson: Unicode normalisation is two steps, decompose then drop the marks |
+| 10 | Phase 5: Mongoose 9 warned that `findOneAndUpdate(..., { new: true })` is deprecated | Mongoose 9 aligns with the driver's `returnDocument` option | `{ returnDocument: 'after' }`; the test run is now free of warnings |
 
 ---
 
@@ -292,5 +306,35 @@ Lists are read often and only need a preview; sending 5,000-character descriptio
 
 **Q35. Where is CORS applied, and why no credentials?** · *Complexity: 3/5*
 Only on `/api`, allowing origins from `CORS_ORIGINS`. Requests without an `Origin` header (Postman, curl) are allowed, because CORS is a browser protection, not authentication. The API takes a Bearer token, not cookies, so `credentials: true` isn't needed, which also means a malicious page can't ride on a logged-in browser.
+
+**Q36. Walk through what happens when an applicant applies.** · *Complexity: 4/5*
+JWT check → job id validated → Multer reads the multipart body into memory (≤ 2 MB, PDF type) → cover letter validated → controller: job exists and is open (404/409), file starts with `%PDF-`, quick "already applied?" check (409) → file streamed into GridFS → `Application.create` → if the unique index fires (a simultaneous duplicate), the file is deleted and 409 returned → `application.created` event → 201. Listeners then send the confirmation email and the Socket.io notice.
+
+**Q37. Why check a PDF's bytes when Multer already checks the MIME type?** · *Complexity: 3/5*
+The MIME type and file name come from the client and can be anything. Every PDF begins with `%PDF-`; checking it rejects a renamed executable. (A full parser would also reject a broken PDF; the download is served as an attachment, which limits the harm.)
+
+**Q38. Why memory storage in Multer, and isn't that risky?** · *Complexity: 3/5*
+Disk storage would write to Render's temporary disk only to copy the file into GridFS. Memory is safe because of the limits: one file, 2 MB, and authentication before the upload is read. Under heavy parallel uploads memory could grow (2 MB × concurrent requests); streaming straight into GridFS would be the next step.
+
+**Q39. How do you avoid orphaned files when an application fails?** · *Complexity: 4/5*
+The duplicate check happens before the file is stored, so the common case stores nothing. In the race (two identical requests at once) both pass the check, both store a file, the unique index rejects the second insert, and the catch block deletes that file. A test fires three applications in parallel and checks there is one application and one file.
+
+**Q40. Why use an EventEmitter between controllers and email / Socket.io?** · *Complexity: 3/5*
+The controller only says what happened; it doesn't know how anyone is told. Adding a reaction is a new listener, and controllers can be tested without email or sockets. The catch: an async listener's rejection would be unhandled, so `onAsync` wraps listeners and logs failures. In-process events are lost if the process dies right after the response; a durable queue would fix that at scale.
+
+**Q41. Why are emails sent after the response, and what if SMTP is down?** · *Complexity: 3/5*
+An applicant shouldn't wait for, or fail because of, a mail server. The application is saved and answered; the listener tries to send and logs a failure. Timeouts stop a hung SMTP server holding connections open. A retry queue would be the next step.
+
+**Q42. How does Socket.io know which recruiter a connection belongs to?** · *Complexity: 4/5*
+The browser's handshake sends the same `hirehub.sid` cookie as the page. `io.engine.use(sessionMiddleware)` runs express-session on the handshake, so `socket.request.session.recruiterId` is set; without it the socket is disconnected. Each socket joins `recruiter:<id>`, and events go only to the room of the job's recruiter. With several instances, Socket.io would need an adapter (e.g. Redis) to reach sockets on other instances.
+
+**Q43. How do you stop two recruiters overwriting each other's status change?** · *Complexity: 4/5*
+The update is conditional: `findOneAndUpdate({ _id, status: from }, { $set: { status: to }, $push: { history } })`. If someone changed it a moment earlier, the filter matches nothing and the second recruiter is told to check again: optimistic concurrency in one atomic operation, no locks.
+
+**Q44. How is the status workflow enforced?** · *Complexity: 2/5*
+`canTransition(from, to)` from a pure state machine: applied → shortlisted / rejected, shortlisted → hired / rejected, hired and rejected final. The page only offers allowed buttons, and the server checks again, because a form can be edited.
+
+**Q45. How does the résumé download work, and why "attachment"?** · *Complexity: 3/5*
+Ownership is checked through the application's job, then the GridFS stream is piped into the response with `Content-Type: application/pdf`, `Content-Length` and `Content-Disposition: attachment` with a sanitised name. Streaming keeps memory flat; "attachment" means the browser saves the file instead of rendering it inside our site.
 
 *(More questions added in every phase.)*

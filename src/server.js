@@ -5,6 +5,9 @@ import config from './config/index.js';
 import logger from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { createApp } from './app.js';
+import { attachRealtime } from './services/realtime.js';
+import { registerEmailListeners } from './services/listeners.js';
+import { verifyEmailTransport } from './services/email.js';
 
 async function start() {
   try {
@@ -16,6 +19,12 @@ async function start() {
 
   const app = createApp();
   const server = http.createServer(app);
+  // Socket.io shares the HTTP server (one port, which Render requires) and
+  // the portal's session middleware.
+  const io = attachRealtime(server, app.locals.sessionMiddleware);
+  registerEmailListeners();
+  // Not awaited: a slow SMTP server must not delay start-up; the result is logged.
+  if (config.isProduction) verifyEmailTransport();
 
   server.listen(config.port, function onListening() {
     logger.info(`HireHub listening on ${config.appUrl} (${config.env})`);
@@ -25,6 +34,7 @@ async function start() {
   // and closing the database cleanly avoids cut-off responses.
   function shutdown(signal) {
     logger.info(`${signal} received, shutting down`);
+    io.close();
     server.close(async function onClosed() {
       await disconnectDatabase();
       process.exit(0);

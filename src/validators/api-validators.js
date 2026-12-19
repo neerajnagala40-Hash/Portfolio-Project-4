@@ -1,6 +1,7 @@
 import { body, param, query } from 'express-validator';
 import { emailRule, newPasswordRule, loginPasswordRule, nameRule, skillsRule } from './common.js';
 import { JOB_TYPES } from '../models/job.js';
+import { APPLICATION_STATUSES } from '../lib/status-workflow.js';
 import { MAX_SEARCH_LENGTH } from '../lib/job-query.js';
 
 function optionalText(field, max, label) {
@@ -38,4 +39,15 @@ export const searchJobsRules = [
 
 export const recommendedRules = [
   query('limit').optional().isString().bail().isInt({ min: 1, max: 20 }).withMessage('limit must be a whole number from 1 to 20')
+];
+
+export const applicationIdRule = [param('id').isMongoId().withMessage('Not a valid application id')];
+
+// Runs after Multer, which fills req.body from the multipart form.
+export const applyRules = [optionalText('coverLetter', 3000, 'Cover letter')];
+
+export const myApplicationsRules = [
+  query('status').optional().isString().bail().isIn(APPLICATION_STATUSES).withMessage(`status must be one of: ${APPLICATION_STATUSES.join(', ')}`),
+  query('page').optional().isString().bail().isInt({ min: 1 }).withMessage('page must be a whole number from 1'),
+  query('limit').optional().isString().bail().isInt({ min: 1, max: 50 }).withMessage('limit must be a whole number from 1 to 50')
 ];

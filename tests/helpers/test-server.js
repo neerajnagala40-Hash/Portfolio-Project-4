@@ -6,12 +6,14 @@ import mongoose from 'mongoose';
 import { connectDatabase, disconnectDatabase } from '../../src/config/database.js';
 import { createApp } from '../../src/app.js';
 import '../../src/models/index.js';
+import { registerEmailListeners } from '../../src/services/listeners.js';
 
 export async function startTestServer() {
   if (mongoose.connection.readyState !== 1) await connectDatabase();
   // Indexes (unique email, unique job+applicant) must exist before tests
   // rely on them; autoIndex builds them in the background otherwise.
   await Promise.all(Object.values(mongoose.models).map(function sync(model) { return model.syncIndexes(); }));
+  registerEmailListeners();
   const app = createApp();
   const server = http.createServer(app);
   await new Promise(function listen(resolve) { server.listen(0, '127.0.0.1', resolve); });

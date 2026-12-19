@@ -15,6 +15,7 @@ import { jobFormRules } from '../../validators/common.js';
 import * as auth from '../../controllers/web/auth-controller.js';
 import * as dashboard from '../../controllers/web/dashboard-controller.js';
 import * as jobs from '../../controllers/web/jobs-controller.js';
+import * as applications from '../../controllers/web/applications-controller.js';
 
 export function createWebRouter({ sessionMiddleware = createSessionMiddleware(), loginLimiter = createLoginLimiter() } = {}) {
   const router = express.Router();
@@ -50,6 +51,9 @@ export function createWebRouter({ sessionMiddleware = createSessionMiddleware(),
   router.post('/jobs/:id/edit', requireRecruiter, jobFormRules, jobs.updateJob);
   router.post('/jobs/:id/close', requireRecruiter, jobs.closeJob);
   router.post('/jobs/:id/reopen', requireRecruiter, jobs.reopenJob);
+
+  router.post('/applications/:id/status', requireRecruiter, applications.updateStatus);
+  router.get('/applications/:id/resume', requireRecruiter, applications.downloadResume);
 
   return router;
 }

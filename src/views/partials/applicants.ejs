@@ -1,4 +1,67 @@
-<h2 id="applicants-heading" class="h5">Applicants</h2>
-<% if (applicants.length === 0) { %>
-  <p>No applications yet.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 id="applicants-heading" class="h5 mb-0">Applicants <span class="text-body-secondary fw-normal">(<%= counts.all %>, best match first)</span></h2>
+  <nav aria-label="Filter applicants by status">
+    <ul class="nav nav-pills small">
+      <% ['all'].concat(statuses).forEach(function filterLink(value) { %>
+        <li class="nav-item"><a class="nav-link py-1 px-2<%= statusFilter === value ? ' active' : '' %>" <%- statusFilter === value ? 'aria-current="page"' : '' %> href="/jobs/<%= job._id %>?status=<%= value %>#applicants-heading"><%= fmt.capitalise(value) %> (<%= counts[value] %>)</a></li>
+      <% }) %>
+    </ul>
+  </nav>
+</div>
+
+<% if (counts.all === 0) { %>
+  <div class="card"><div class="card-body">
+    <p class="mb-0">No applications yet. Applicants apply through the HireHub API; new applications also appear live on your dashboard.</p>
+  </div></div>
+<% } else if (applicants.length === 0) { %>
+  <p>No <%= statusFilter %> applicants.</p>
 <% } %>
+
+<ol class="list-unstyled d-grid gap-3 mb-0">
+  <% applicants.forEach(function applicantCard(application) { %>
+    <% const person = application.applicant || { name: 'Deleted applicant', email: '', skills: [] }; %>
+    <% const percent = Math.round(application.match.score * 100); %>
+    <li class="card" id="application-<%= application._id %>">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <h3 class="h6 mb-0"><span class="text-body-secondary">#<%= application.rank %></span> <%= person.name %></h3>
+            <% if (person.headline) { %><p class="mb-0 small"><%= person.headline %><% if (person.location) { %> · <%= person.location %><% } %></p><% } %>
+            <% if (person.email) { %><p class="mb-0 small"><a href="mailto:<%= person.email %>"><%= person.email %></a></p><% } %>
+          </div>
+          <div class="text-end">
+            <%- include('status-badge', { status: application.status }) %>
+            <p class="small text-body-secondary mb-0 mt-1">Applied <%= fmt.formatDate(application.createdAt) %></p>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <div class="d-flex justify-content-between small"><span class="fw-semibold">Skill match</span><span><%= percent %>% (<%= application.match.matched.length %> of <%= job.skills.length %>)</span></div>
+          <div class="match-bar mt-1" role="img" aria-label="Skill match <%= percent %> percent"><span class="w-<%= Math.round(percent / 5) * 5 %>"></span></div>
+          <p class="small mb-0 mt-2">
+            <% if (application.match.matched.length) { %><span class="fw-semibold">Has:</span> <%= application.match.matched.join(', ') %><% } %>
+            <% if (application.match.missing.length) { %><br><span class="fw-semibold">Missing:</span> <%= application.match.missing.join(', ') %><% } %>
+          </p>
+        </div>
+
+        <% if (application.coverLetter) { %>
+          <details class="mt-2"><summary class="small fw-semibold">Cover letter</summary><p class="small mt-2 mb-0 text-pre-line"><%= application.coverLetter %></p></details>
+        <% } %>
+
+        <div class="d-flex flex-wrap gap-2 align-items-end mt-3">
+          <a class="btn btn-sm btn-outline-primary" href="/applications/<%= application._id %>/resume">Download résumé <span class="visually-hidden">of <%= person.name %></span> (PDF, <%= Math.max(1, Math.round(application.resume.size / 1024)) %> kB)</a>
+          <% if (application.nextStatuses.length > 0) { %>
+            <form method="post" action="/applications/<%= application._id %>/status" class="d-flex flex-wrap gap-2 align-items-end m-0">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <% application.nextStatuses.forEach(function statusButton(next) { %>
+                <button type="submit" name="status" value="<%= next %>" class="btn btn-sm <%= next === 'rejected' ? 'btn-outline-danger' : 'btn-primary' %>"><%= next === 'shortlisted' ? 'Shortlist' : next === 'hired' ? 'Mark as hired' : 'Reject' %><span class="visually-hidden"> <%= person.name %></span></button>
+              <% }) %>
+            </form>
+          <% } else { %>
+            <span class="small text-body-secondary">Final decision made.</span>
+          <% } %>
+        </div>
+      </div>
+    </li>
+  <% }) %>
+</ol>

@@ -85,3 +85,26 @@ main:focus { outline: none; }
 
 /* Keeps the line breaks a recruiter typed in a description (inline styles are blocked by the CSP). */
 .text-pre-line { white-space: pre-line; }
+
+/* Match bar widths in 5% steps: classes instead of inline styles (CSP). */
+.match-bar > .w-0 { width: 0; }
+.match-bar > .w-5 { width: 5%; }
+.match-bar > .w-10 { width: 10%; }
+.match-bar > .w-15 { width: 15%; }
+.match-bar > .w-20 { width: 20%; }
+.match-bar > .w-25 { width: 25%; }
+.match-bar > .w-30 { width: 30%; }
+.match-bar > .w-35 { width: 35%; }
+.match-bar > .w-40 { width: 40%; }
+.match-bar > .w-45 { width: 45%; }
+.match-bar > .w-50 { width: 50%; }
+.match-bar > .w-55 { width: 55%; }
+.match-bar > .w-60 { width: 60%; }
+.match-bar > .w-65 { width: 65%; }
+.match-bar > .w-70 { width: 70%; }
+.match-bar > .w-75 { width: 75%; }
+.match-bar > .w-80 { width: 80%; }
+.match-bar > .w-85 { width: 85%; }
+.match-bar > .w-90 { width: 90%; }
+.match-bar > .w-95 { width: 95%; }
+.match-bar > .w-100 { width: 100%; }
