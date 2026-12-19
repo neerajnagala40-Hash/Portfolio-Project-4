@@ -33,10 +33,13 @@ export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter
   // A separate limiter for the API: the same email can be a recruiter and an applicant.
   app.locals.apiLoginLimiter = apiLoginLimiter;
 
-  // Render puts one proxy in front of the app; without this, req.secure is
-  // false and req.ip is the proxy's address (which would put every user in
-  // the same login-limiter bucket).
-  if (config.isProduction) app.set('trust proxy', 1);
+  // Requests reach the app through proxies (on Render: Cloudflare → Render's
+  // load balancer → a local proxy). Trusting exactly that many hops makes
+  // req.secure and req.ip correct; trusting fewer gave a Render-internal
+  // address that changed per request, so the login limiter never added up
+  // failures (found on the live site). Trusting more would let a client fake
+  // its IP by sending its own X-Forwarded-For.
+  if (config.trustProxyHops > 0) app.set('trust proxy', config.trustProxyHops);
   app.disable('x-powered-by');
 
   app.set('view engine', 'ejs');
@@ -69,10 +72,6 @@ export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter
   // Docs and /ops before the portal router: they need no session or CSRF cookie.
   app.use(createDocsRouter());
   app.use(createOpsRouter(ops ? { ops } : undefined));
-  // TEMPORARY diagnostic (removed in the next commit): echoes the caller's own proxy chain.
-  app.get('/healthz/proxy', function proxyDiagnostic(req, res) {
-    res.json({ ip: req.ip, ips: req.ips, forwardedFor: req.get('x-forwarded-for'), socket: req.socket.remoteAddress, headers: Object.keys(req.headers).filter(function proxyish(h) { return /forward|client|cf-|real|render/i.test(h); }) });
-  });
   app.use('/api', createApiRouter({ loginLimiter: apiLoginLimiter }));
   app.use('/', createWebRouter({ sessionMiddleware, loginLimiter }));
 

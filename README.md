@@ -23,7 +23,7 @@ Recruiters post jobs and see every applicant **ranked by how well their skills m
 - **Algorithms.** Skill-match ranking with hash sets (O(1) lookups), top-k job recommendations with a **min-heap** (O(n log k)), skip/limit pagination with its trade-offs documented.
 - **Security built by hand.** bcrypt, session fixation protection, CSRF tokens, login rate limiting with `Retry-After`, NoSQL-injection and ReDoS defences, a strict Content Security Policy, uploads checked by their bytes, no mass assignment, ownership checks that answer 404.
 - **Production habits.** Validated config that fails fast, central error handling with one JSON error shape, Winston logs with secret redaction and request ids, a health check that reports database outages (503), graceful shutdown, an ops page behind basic auth.
-- **Tested.** 145 automated tests with Node's built-in test runner, including real HTTP requests against a test database, concurrency races and failure paths. A test fails if any API route is missing from the Swagger docs.
+- **Tested.** 149 automated tests with Node's built-in test runner, including real HTTP requests against a test database, concurrency races and failure paths. A test fails if any API route is missing from the Swagger docs.
 
 ## Features
 **Recruiter portal**
@@ -79,8 +79,8 @@ No `.env` is needed locally: development uses the local database and dev-only se
 |---|---|
 | `npm run dev` | Development server with auto-restart |
 | `npm start` | Production start |
-| `npm test` | All 145 tests (local MongoDB) |
-| `npm run test:unit` | 54 pure-logic tests, no database |
+| `npm test` | All 149 tests (local MongoDB) |
+| `npm run test:unit` | 55 pure-logic tests, no database |
 | `npm run seed` | Demo data (refuses production) |
 | `npm run postman` | Regenerates the Postman collection |
 | `npm run debug` | Starts with the Node inspector (`chrome://inspect`) |

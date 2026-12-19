@@ -73,6 +73,11 @@ export function buildConfig(env) {
   const port = toInt(env.PORT, 3000);
   if (!(port >= 0 && port <= 65535)) problems.push('PORT must be a whole number between 0 and 65535');
 
+  // Number of proxies in front of the app. Render (measured 2026-12-19):
+  // Cloudflare, Render's load balancer and a local proxy = 3.
+  const trustProxyHops = toInt(env.TRUST_PROXY_HOPS, isProduction ? 3 : 0);
+  if (!(trustProxyHops >= 0 && trustProxyHops <= 10)) problems.push('TRUST_PROXY_HOPS must be a whole number from 0 to 10');
+
   const smtpPort = toInt(env.SMTP_PORT, 2525);
   if (Number.isNaN(smtpPort)) problems.push('SMTP_PORT must be a whole number');
 
@@ -106,6 +111,7 @@ export function buildConfig(env) {
     isTest,
     isDevelopment: nodeEnv === 'development',
     port,
+    trustProxyHops,
     appUrl,
     mongoUri,
     sessionSecret,

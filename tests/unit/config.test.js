@@ -67,6 +67,13 @@ describe('buildConfig', function suite() {
     assert.equal(buildConfig({ ...productionEnv, APP_URL: 'https://jobs.example.com', RENDER_EXTERNAL_URL: 'https://x.onrender.com' }).appUrl, 'https://jobs.example.com');
   });
 
+  it('trusts 3 proxy hops in production (Render) and none locally, unless overridden', function test() {
+    assert.equal(buildConfig(productionEnv).trustProxyHops, 3);
+    assert.equal(buildConfig({}).trustProxyHops, 0);
+    assert.equal(buildConfig({ ...productionEnv, TRUST_PROXY_HOPS: '1' }).trustProxyHops, 1);
+    assert.throws(function build() { buildConfig({ TRUST_PROXY_HOPS: 'many' }); }, /TRUST_PROXY_HOPS/);
+  });
+
   it('splits CORS_ORIGINS into a clean list', function test() {
     const config = buildConfig({ CORS_ORIGINS: 'http://localhost:5173, https://example.com ,' });
     assert.deepEqual([...config.corsOrigins], ['http://localhost:5173', 'https://example.com']);
