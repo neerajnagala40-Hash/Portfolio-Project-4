@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phases 1–6 ✅ (2026-12-19). **Next: Phase 7** (quality pass, TESTING.md). Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–7 ✅ (2026-12-19). **Next: Phase 8** (README, render.yaml, fresh-clone rehearsal, then owner review). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -15,7 +15,7 @@
 | 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ✅ Done | 2026-12-19 |
 | 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ✅ Done | 2026-12-19 |
 | 6 | Swagger (test-checked), Postman collection, `/ops`, CORS, logging review | ✅ Done | 2026-12-19 |
-| 7 | Quality pass + `TESTING.md` | ⬜ | |
+| 7 | Quality pass + `TESTING.md` | ✅ Done (browser checks open, see below) | 2026-12-19 |
 | 8 | README, `render.yaml`, guide finished, fresh clone → owner review → push → Atlas + Render → `v1-live` | ⬜ | |
 
 ---
@@ -117,3 +117,9 @@
 - Postman v2.1 collection (generated, every route, tests on every request), test-checked.
 - Logging review (no personal data or secrets); redaction unit test. CORS done in Phase 4.
 - Tests: 140 passing.
+
+### 2026-12-19: Phase 7 (quality pass)
+- Database outages now answer 503 (API and portal), `/healthz` 503; tested by disconnecting under a running app.
+- Scripted HTML audit of every portal page: no CSP-blocked markup, all fields labelled, one h1, no heading jumps, no duplicate ids. Résumé download and `/api-docs` checked on the running server.
+- `TESTING.md`: 143 automated tests by area, manual checklist for the owner.
+- **Open:** browser checks (360/768/1024/1440, keyboard, console/CSP, live toast, Lighthouse). The Chrome extension was not connected, so they are listed in TESTING.md §1 for the owner's review or a later session.

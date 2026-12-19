@@ -6,7 +6,10 @@ import mongoose from 'mongoose';
 import multer from 'multer';
 import config from '../config/index.js';
 import logger from '../config/logger.js';
-import { AppError, BadRequestError, ConflictError, NotFoundError, PayloadTooLargeError, ValidationFailedError, UnauthorizedError } from '../errors/app-error.js';
+import { AppError, BadRequestError, ConflictError, NotFoundError, PayloadTooLargeError, ValidationFailedError, UnauthorizedError, ServiceUnavailableError } from '../errors/app-error.js';
+
+// Errors that mean "the database can't be reached right now", not "the code is wrong".
+const DATABASE_DOWN = new Set(['MongoNotConnectedError', 'MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkError', 'MongoNetworkTimeoutError', 'MongoTopologyClosedError']);
 
 export function normaliseError(error) {
   if (error instanceof AppError) return error;
@@ -29,6 +32,10 @@ export function normaliseError(error) {
   // body-parser marks its errors with a type.
   if (error && error.type === 'entity.too.large') return new PayloadTooLargeError('The request body is too large');
   if (error && error.type === 'entity.parse.failed') return new BadRequestError('The request body is not valid JSON');
+  if (error && DATABASE_DOWN.has(error.name)) {
+    // 503 tells clients (and Render) to retry later; the details stay in the log.
+    return new ServiceUnavailableError('The database is temporarily unavailable. Please try again in a minute');
+  }
   if (error && (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError')) {
     return new UnauthorizedError(error.name === 'TokenExpiredError' ? 'Your session has expired. Please log in again' : 'The token is not valid');
   }
@@ -48,6 +55,7 @@ export default function errorHandler(error, req, res, next) {
   const details = known ? known.details : undefined;
 
   if (status >= 500) {
+    // The original error (not the friendly 503 text) goes to the log.
     logger.error(error.message, { requestId: req.id, stack: error.stack, path: req.path });
   } else {
     logger.warn(`${code}: ${message}`, { requestId: req.id, path: req.path });

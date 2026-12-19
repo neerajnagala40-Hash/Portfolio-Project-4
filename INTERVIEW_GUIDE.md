@@ -3,7 +3,7 @@
 > The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
 > Written **alongside** the code, phase by phase.
 
-**Progress:** Phase 0 (planning) ✅ · Phases 1–6 ✅ · Phases 7–8 ⬜
+**Progress:** Phase 0 (planning) ✅ · Phases 1–7 ✅ · Phase 8 ⬜
 
 ---
 
@@ -184,7 +184,9 @@ A unit test checks the heap against brute force ("score all, sort, take k") on 3
 
 **Logging review (Phase 6).** Every log call was checked: logs carry ids, statuses, paths and email subjects, never passwords, tokens, email addresses, cookies or file contents; the MongoDB URI is logged with credentials masked. A unit test checks the redaction format on nested objects and arrays.
 
-**Testing (Phase 1).** `node:test` + `node:assert/strict`. Integration tests start the real app on a random port and use Node's `fetch` through a small client with a cookie jar (`tests/helpers`). Test files run one at a time (`--test-concurrency=1`) because they share one database.
+**Failure paths (Phase 7).** MongoDB connection errors (`MongoNotConnectedError`, server-selection and network errors) become **503** "temporarily unavailable" instead of a vague 500; `/healthz` answers 503 `degraded`; pages that need no data (login) still render; queries fail within the 5-second server-selection timeout rather than hanging. Tested by disconnecting the database under a running app.
+
+**Testing (Phase 1, 7).** 143 tests (52 unit, 91 integration), listed by area in `TESTING.md`. `node:test` + `node:assert/strict`. Integration tests start the real app on a random port and use Node's `fetch` through a small client with a cookie jar (`tests/helpers`). Test files run one at a time (`--test-concurrency=1`) because they share one database.
 
 ---
 
@@ -207,6 +209,8 @@ Known from planning: the login limiter is in memory (one instance only); log fil
 | 9 | Phase 5: `safeFilename('Résumé.pdf')` gave `Re-sume-.pdf` | `normalize('NFKD')` splits "é" into "e" + a combining accent, and the accent was then replaced by "-" | Strip combining marks (`\u0300–\u036f`) after normalising. Lesson: Unicode normalisation is two steps, decompose then drop the marks |
 | 10 | Phase 5: Mongoose 9 warned that `findOneAndUpdate(..., { new: true })` is deprecated | Mongoose 9 aligns with the driver's `returnDocument` option | `{ returnDocument: 'after' }`; the test run is now free of warnings |
 | 11 | Phase 6: `/ops` answered 500 for every request | express-basic-auth calls the authorizer with `(user, password)` only (a third argument is a callback in async mode), so `request.ip` crashed | Count failures in its `unauthorizedResponse(req)` hook (only when credentials were sent) and reset in a middleware after it. Lesson: read a library's callback signature instead of assuming the request is passed |
+| 12 | Phase 7: with the database down, every request answered 500 "Something went wrong" | Connection errors from the driver weren't recognised, so the error handler treated them as bugs | Map them to 503 with a clear message (the real error is still logged) and test it with the database disconnected under a running app. Lesson: "the service is down" and "the code is wrong" need different status codes, so clients and health checks can react |
+| 13 | Phase 7: the browser checks (responsive layout, keyboard, console, live toast, Lighthouse) couldn't run: the Chrome extension wasn't connected | Tooling, not code | Ran a scripted HTML audit of every page instead (CSP-blocked markup, labels, ids, headings) and measured every colour pair; the visual checks are listed as open in `TESTING.md` for the owner's review |
 
 ---
 
@@ -362,5 +366,17 @@ One owner, one page, no sign-up flow: basic auth is the simplest course tool for
 
 **Q50. What does the Postman collection add if you have Swagger?** · *Complexity: 2/5*
 Swagger shows and tries each call; Postman chains them (log in → store the token → list jobs → store a job id → apply → check) and asserts results with test scripts, so a reviewer can run the whole flow against local or live with one variable change.
+
+**Q51. What happens when MongoDB goes down while the app runs?** · *Complexity: 4/5*
+The driver keeps trying to reconnect. Queries fail within the 5-second server-selection timeout; the error handler recognises connection errors and answers 503 with a "try again" message, while the log keeps the real error. `/healthz` returns 503, so Render sees the service as unhealthy. When MongoDB returns, Mongoose reconnects and requests succeed again, with no restart needed.
+
+**Q52. Why 503 rather than 500 for a database outage?** · *Complexity: 2/5*
+500 says "the server has a bug"; 503 says "temporarily unavailable, retry later". Clients, load balancers and health checks treat them differently: a 503 can be retried, and alerts can tell outages from bugs.
+
+**Q53. How did you check accessibility without a browser?** · *Complexity: 3/5*
+A script logs in and fetches every portal page, then checks the HTML: every field has a `<label for>`, one `h1` and no skipped heading levels, unique ids, `lang`, and no inline scripts, styles or event handlers (which the CSP would block). Colour pairs were measured with the WCAG formula. Layout, focus and screen-reader behaviour still need a real browser; those are listed in TESTING.md.
+
+**Q54. How is the test suite organised, and why does Render only run unit tests?** · *Complexity: 3/5*
+`tests/unit` covers pure logic in `src/lib` plus config, templates and the Postman file, with no database, so it runs anywhere in about a second. `tests/integration` needs a MongoDB and covers HTTP flows end to end. Render's build has no database, so it runs the unit tests as a gate; the full suite runs locally before every push.
 
 *(More questions added in every phase.)*
