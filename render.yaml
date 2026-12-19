@@ -5,6 +5,9 @@ services:
     name: hirehub
     runtime: node
     plan: free
+    # Same region as the Atlas cluster (AWS Singapore): every request makes
+    # database round trips, so app and database should be close together.
+    region: singapore
     # The build runs the pure-logic tests as a gate (Render has no database
     # during the build); the full suite runs locally before every push.
     buildCommand: npm ci && npm run test:unit
