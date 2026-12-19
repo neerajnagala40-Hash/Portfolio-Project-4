@@ -3,7 +3,7 @@
 > The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
 > Written **alongside** the code, phase by phase.
 
-**Progress:** Phase 0 (planning) ✅ · Phases 1–3 ✅ · Phases 4–8 ⬜
+**Progress:** Phase 0 (planning) ✅ · Phases 1–4 ✅ · Phases 5–8 ⬜
 
 ---
 
@@ -14,6 +14,7 @@
 
 **Main user flows:**
 - *Recruiter:* register (or log in) → dashboard (open jobs, application counts, latest applications) → post a job (title, description, location, type, required skills, salary range) → open a job to see applicants ranked by skill match → shortlist / reject / hire (the applicant is emailed) → download a résumé → close the job when it's filled.
+- *Applicant (API):* `POST /api/auth/register` (gets a JWT) → `GET /api/jobs?search=&location=&skills=&type=&page=&limit=` → `GET /api/jobs/:id` → save interesting jobs → `GET /api/jobs/recommended` (top matches for their skills) → apply with a PDF résumé → `GET /api/applications/me` to follow the status.
 
 ---
 
@@ -81,7 +82,22 @@ Session (recruiter logins, TTL index)
 ---
 
 ## 4. API reference
-*(Filled in during Phase 4–6; the full reference is Swagger at `/api-docs`.)*
+The full, interactive reference is Swagger UI at `/api-docs` (spec at `/api-docs.json`). Errors always look like `{ "error": { "code", "message", "details?" } }`.
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| POST | `/api/auth/register` | – | 201 `{ token, tokenType, expiresIn, applicant }` | 400 invalid fields, 409 email taken |
+| POST | `/api/auth/login` | – | 200 same shape | 401 one message for every failure, 429 + `Retry-After` |
+| GET | `/api/jobs` | – | 200 `{ data, page, limit, total, totalPages, hasNextPage, hasPrevPage }` | `search` (text, by relevance), `location` (contains), `skills` (comma list, all required), `type`, `page` ≥ 1, `limit` 1–50; open jobs only |
+| GET | `/api/jobs/:id` | – | 200 `{ data }` | Closed jobs shown with `status: "closed"`; 400 bad id, 404 |
+| GET | `/api/jobs/recommended` | Bearer | 200 `{ data: [job + match{score, matched, missing}] }` | `limit` 1–20 (default 10); skips jobs already applied to |
+| POST | `/api/jobs/:id/save` | Bearer | 201 saved / 200 already saved | 404 no job, 409 over 200 saved |
+| DELETE | `/api/jobs/:id/save` | Bearer | 204 | Idempotent |
+| GET | `/api/applicants/me` | Bearer | 200 `{ data }` | |
+| PATCH | `/api/applicants/me` | Bearer | 200 `{ data }` | name, headline, location, skills only |
+| GET | `/api/applicants/me/saved-jobs` | Bearer | 200 `{ data, total }` | Newest saved first |
+
+*(Applications routes added in Phase 5.)*
 
 ---
 
@@ -114,7 +130,16 @@ Planning decisions (details in PROJECT_SPEC Part B):
 ---
 
 ## 7. DSA in the project
-Planned: skill-match ranking (Set + sort), skip/limit pagination (and its O(skip) cost), top-k recommendations with a min-heap. *(Files, complexity and reasoning filled in as built.)*
+| Where | Structure / algorithm | Complexity | Why this and not the obvious alternative |
+|---|---|---|---|
+| `src/lib/ranking.js` `matchSkills` | Hash set of the skills to look in | O(s) for s required skills (each `Set.has` is O(1)) | `array.includes` inside a loop is O(s × t) |
+| `rankApplications` | Score every application, then sort by score, then earliest application | O(n·s + n log n) | The recruiter sees every applicant, so a full sort is needed anyway |
+| `topMatchingJobs` | **Min-heap of size k** (`src/lib/min-heap.js`) over a database cursor | O(n log k) time, O(k) memory | Sorting all n candidates costs O(n log n) time and O(n) memory, though only k are shown. The heap's root is the weakest of the current best k, so each new job is one comparison with the root and, if better, one `replaceTop` (O(log k)) |
+| `src/lib/pagination.js` | skip/limit | O(skip + limit) per page: MongoDB walks past skipped documents | Page numbers are what users want and lists are short; a cursor ("after id X") is O(limit) and is the fix for deep pages |
+| `src/lib/attempt-limiter.js` | `Map` with insertion order | O(1) per check; pruning evicts oldest first | A Map keeps insertion order, so "oldest first" needs no extra structure |
+| `src/lib/status-workflow.js` | State machine as a `Map` of allowed transitions | O(1) | Encodes the rules as data; a plain object would accept `__proto__` (challenge #5) |
+
+A unit test checks the heap against brute force ("score all, sort, take k") on 300 random jobs, so the faster version is proven to give the same answer.
 
 ---
 
@@ -155,6 +180,8 @@ Known from planning: the login limiter is in memory (one instance only); log fil
 | 4 | Phase 2: `npm run seed` printed nothing and did nothing | The "am I run as a script?" check compared `import.meta.url` (spaces encoded as `%20`) with `process.argv[1]` (real spaces); the project folder's name has spaces | Compare `fileURLToPath(import.meta.url)` with `path.resolve(process.argv[1])`. Lesson: never build or compare file URLs by string concatenation |
 | 5 | Phase 2: the status-workflow test "refuses unknown statuses" crashed with `TRANSITIONS[current] is not iterable` | The transitions were a plain object; `TRANSITIONS['__proto__']` returns `Object.prototype`, which is truthy, so a crafted status got past the "known status?" check | A `Map` (only its own keys exist). Lesson: never index a plain object with user input; a negative test with `__proto__` found it before any route used it |
 | 6 | Phase 3: the job description kept its line breaks with an inline `style="white-space: pre-line"`, which the CSP (`style-src 'self'`) would block in the browser | Inline style attributes count as inline styles under CSP | A `.text-pre-line` class in `site.css`, and a check that no view contains `style="`. Lesson: a strict CSP shapes how views are written, not only which scripts load |
+| 7 | Phase 4: saving a job twice answered 201 both times instead of 201 then 200 | `timestamps: true` makes Mongoose add `$set: { updatedAt }` to every `updateOne`, so `modifiedCount` was always 1 even when `$addToSet` added nothing | Pass `{ timestamps: false }` for the bookmark updates. Lesson: framework defaults can change the meaning of a database result; check what was actually sent |
+| 8 | Phase 4: unknown `/api/...` routes answered "Page not found" instead of the API message | Inside a router, `req.path` is relative to the mount point (`/nothing`, not `/api/nothing`) | Use `req.originalUrl`, and give the API router its own 404 so unknown API paths never pass through the portal's session middleware |
 
 ---
 
@@ -238,5 +265,32 @@ The `next` value must match a local path (`/` followed by anything but another `
 
 **Q26. Express 5: why are there no try/catch blocks in async controllers?** · *Complexity: 3/5*
 Express 5 catches a rejected promise from a handler and passes the error to `next()`, so a thrown `NotFoundError` reaches the error middleware by itself. In Express 4 an async error was an unhandled rejection unless wrapped. Controllers only catch errors they handle specially (duplicate email → re-render the form).
+
+**Q27. What's in your JWT, and how is it checked?** · *Complexity: 3/5*
+`{ sub: applicantId, role: 'applicant', iss, aud, iat, exp }`, signed with HS256 and a 32+ character secret. Verification pins `algorithms: ['HS256']` (refusing `none` and algorithm swaps), checks issuer, audience and expiry, then loads the applicant, so a deleted account's token stops working at once. There's no personal data in the token: it is only base64, readable by anyone who has it.
+
+**Q28. JWTs can't be revoked: how would you handle logout or a stolen token?** · *Complexity: 4/5*
+Today a token lives 1 day and logout means the client forgets it. To revoke: short access tokens (15 min) plus a refresh token stored server-side that can be deleted; or a `tokenVersion` on the applicant, put in the token and bumped on password change or "log out everywhere". Both add a lookup, which this API already does per request.
+
+**Q29. How does job search work, and what does the text index give you?** · *Complexity: 3/5*
+`buildJobSearch` (pure) makes the filter: `status: 'open'`, `$text` for `search` (sorted by `textScore`, title weighted 5×), an escaped case-insensitive regex for `location`, `$all` on normalised `skills`, an exact `type`. The text index handles stemming and stop words; the alternative, a regex on title and description, can't use an index and doesn't rank by relevance.
+
+**Q30. How do you protect MongoDB queries from injection?** · *Complexity: 4/5*
+Three layers: every input rule starts with `isString()`, so JSON objects like `{ "$gt": "" }` and repeated query keys (arrays) get a 400; Express 5's simple query parser never builds objects from `?a[$ne]=x` (it's a literal key, a test checks it's ignored); and controllers only use `matchedData()`. User text in a regex is escaped, against both wildcard abuse and ReDoS.
+
+**Q31. Why is `/api/jobs/recommended` registered before `/api/jobs/:id`?** · *Complexity: 1/5*
+Express tries routes in order; otherwise "recommended" would match `:id` and fail as an invalid id.
+
+**Q32. Explain the top-k recommendation algorithm.** · *Complexity: 4/5*
+Open jobs that share at least one skill with the applicant stream from a cursor. Each gets a score (matched ÷ required, via a Set). A min-heap holds the best k so far, weakest on top; a new job replaces the top only if it beats it. O(n log k) time, O(k) memory. Brute force (score, sort, slice) gives the same result, which a randomised unit test checks.
+
+**Q33. Why can saving a job be called twice safely, and how is the 200 limit enforced?** · *Complexity: 4/5*
+`$addToSet` never adds a duplicate, so the operation is idempotent (201 first time, 200 after). The limit is part of the same atomic update: the filter `savedJobs.199: { $exists: false }` only matches while there's room, so two simultaneous requests can't push the list past 200 (a read-then-write check could).
+
+**Q34. Why does the list endpoint return a summary but the detail endpoint the full description?** · *Complexity: 2/5*
+Lists are read often and only need a preview; sending 5,000-character descriptions for 50 jobs wastes bandwidth. Presenters (`presenters.js`) define each public shape, so a new model field can't leak into responses by accident (recruiter emails never appear).
+
+**Q35. Where is CORS applied, and why no credentials?** · *Complexity: 3/5*
+Only on `/api`, allowing origins from `CORS_ORIGINS`. Requests without an `Origin` header (Postman, curl) are allowed, because CORS is a browser protection, not authentication. The API takes a Bearer token, not cookies, so `credentials: true` isn't needed, which also means a malicious page can't ride on a logged-in browser.
 
 *(More questions added in every phase.)*

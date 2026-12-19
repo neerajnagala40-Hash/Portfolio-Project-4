@@ -14,20 +14,22 @@ import errorHandler from './middleware/error-handler.js';
 import { createWebRouter } from './routes/web/index.js';
 import { createSessionMiddleware } from './middleware/session.js';
 import { createLoginLimiter } from './middleware/login-limiter.js';
-import apiRoutes from './routes/api/index.js';
+import { createApiRouter } from './routes/api/index.js';
 import * as viewHelpers from './views/helpers.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
 // Options let tests inject a login limiter with a fake clock.
-export function createApp({ loginLimiter = createLoginLimiter() } = {}) {
+export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter = createLoginLimiter() } = {}) {
   const app = express();
   // Created once and shared: Socket.io (server.js) reads the same sessions
   // to know which recruiter a live connection belongs to.
   const sessionMiddleware = createSessionMiddleware();
   app.locals.sessionMiddleware = sessionMiddleware;
   app.locals.loginLimiter = loginLimiter;
+  // A separate limiter for the API: the same email can be a recruiter and an applicant.
+  app.locals.apiLoginLimiter = apiLoginLimiter;
 
   // Render puts one proxy in front of the app; without this, req.secure is
   // false and req.ip is the proxy's address (which would put every user in
@@ -62,7 +64,7 @@ export function createApp({ loginLimiter = createLoginLimiter() } = {}) {
     res.status(db === 'up' ? 200 : 503).json({ status: db === 'up' ? 'ok' : 'degraded', database: db, uptimeSeconds: Math.round(process.uptime()) });
   });
 
-  app.use('/api', apiRoutes);
+  app.use('/api', createApiRouter({ loginLimiter: apiLoginLimiter }));
   app.use('/', createWebRouter({ sessionMiddleware, loginLimiter }));
 
   app.use(notFound);

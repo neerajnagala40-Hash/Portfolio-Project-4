@@ -1,6 +1,6 @@
 # HireHub: Progress
 
-**Current status:** Phases 1–3 ✅ (2026-12-19). **Next: Phase 4** (applicant REST API). Claude is building Phases 1–8 without stopping.
+**Current status:** Phases 1–4 ✅ (2026-12-19). **Next: Phase 5** (applications, uploads, email, live updates). Claude is building Phases 1–8 without stopping.
 
 ---
 
@@ -12,7 +12,7 @@
 | 1 | Express + ESM setup, git, folders, config (dev/test/prod), local MongoDB, Winston, AppError + error middleware, security headers, `/healthz`, test setup | ✅ Done | 2026-12-19 |
 | 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ✅ Done | 2026-12-19 |
 | 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ✅ Done | 2026-12-19 |
-| 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ⬜ | |
+| 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ✅ Done | 2026-12-19 |
 | 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ⬜ | |
 | 6 | Swagger (test-checked), Postman collection, `/ops`, CORS, logging review | ⬜ | |
 | 7 | Quality pass + `TESTING.md` | ⬜ | |
@@ -45,6 +45,7 @@
 | CSRF token location (changes B7) | Signed double-submit cookie (cookie-parser) instead of a token in the session, so login/register forms are protected without creating a session document for every anonymous visitor (Atlas free tier); same protection, OWASP-recommended pattern. Flash messages also use a signed cookie | Claude (delegated), 2026-12-19 |
 | Login limiter keys | 5 failures per IP + email and 30 per IP, 15-minute window (B9 plus an IP-wide cap) | Claude (delegated), 2026-12-19 |
 | Portal updates | HTML forms can only GET/POST, so edit/close/reopen are `POST /jobs/:id/edit|close|reopen` (no method-override package) | Claude (delegated), 2026-12-19 |
+| API details | Invalid `page`/`limit` give 400 (not silently clamped); job detail also shows closed jobs (`status: closed`); lists return a 200-character `summary`; `GET /api/applicants/me` added; recommendations skip jobs already applied to; JWT has `iss`/`aud` | Claude (delegated), 2026-12-19 |
 | Tests on Render | Render's build runs unit tests only (no database there); the full suite runs locally before every push | Claude (delegated), 2026-12-19 |
 
 ---
@@ -94,3 +95,9 @@
 - Shared validators (`src/validators/common.js`: `isString` first, `matchedData` only) and portal validators.
 - Controllers + views: register, login, logout, dashboard (stats, jobs with counts by one aggregation, latest applications, status filter, pagination), post / view / edit / close / reopen job. Accessible form partials (labels, hints, `aria-invalid`, error summary).
 - Tests: 70 passing.
+
+### 2026-12-19: Phase 4 (applicant REST API)
+- JWT service (HS256 pinned, issuer/audience, 1 day), Bearer guard that reloads the applicant, separate API login limiter.
+- Pure `buildJobSearch` (text index + relevance, escaped location regex, `$all` skills, type), `escapeRegex`, `MinHeap`, `ranking.js` (Set-based match, rankApplications, top-k with heap).
+- Endpoints: register, login, jobs list/search/pagination, job detail, recommended, save/unsave (atomic limit), profile get/patch, saved jobs. CORS on `/api` only; API 404 inside the API router; presenters for every JSON shape.
+- Tests: 109 passing.
