@@ -93,7 +93,8 @@ export function buildConfig(env) {
   const ops = { user: env.OPS_USER || '', password: env.OPS_PASSWORD || '' };
   if (ops.password && ops.password.length < 12) problems.push('OPS_PASSWORD must be at least 12 characters');
 
-  const appUrl = env.APP_URL || `http://localhost:${port}`;
+  // Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com) by itself.
+  const appUrl = env.APP_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
   const sessionSecret = secret('SESSION_SECRET');
   const jwtSecret = secret('JWT_SECRET');
 

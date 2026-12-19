@@ -7,8 +7,8 @@ Two kinds of testing: **automated tests** (run with one command) and a **manual 
 ## 1. Automated tests
 
 ```bash
-npm test             # everything: 143 tests (needs the local MongoDB running)
-npm run test:unit    # pure logic only: 52 tests, no database (this is what Render's build runs)
+npm test             # everything: 144 tests (needs the local MongoDB running)
+npm run test:unit    # pure logic only: 53 tests, no database (this is what Render's build runs)
 npm run test:integration
 ```
 
@@ -16,7 +16,7 @@ Tools: Node's built-in test runner (`node:test`) and `node:assert/strict`, nothi
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
-| Config | `unit/config.test.js` | 8 | Dev defaults, production fails fast on missing/short secrets, tests can't use the dev or a remote database |
+| Config | `unit/config.test.js` | 9 | Dev defaults, production fails fast on missing/short secrets, tests can’t use the dev or a remote database, Render URL fallback |
 | Skills | `unit/skills.test.js` | 4 | Lower-case, trimmed, unique; comma strings |
 | Status workflow | `unit/status-workflow.test.js` | 6 | Allowed and refused transitions, final states, `__proto__` input |
 | Login limiter | `unit/attempt-limiter.test.js` | 5 | Limit, retry time, window expiry, reset, memory cap (fake clock) |
@@ -38,7 +38,7 @@ Tools: Node's built-in test runner (`node:test`) and `node:assert/strict`, nothi
 | Ops | `integration/ops.test.js` | 4 | Off without credentials, basic auth challenge, page content, lockout |
 | Failure paths | `integration/failure-paths.test.js` | 3 | Database down: `/healthz` 503, API 503 within seconds, login page still renders |
 
-**Last run:** 143 / 143 passing, no warnings (2026-12-19, Node 24.16, MongoDB 7.0 local).
+**Last run:** 144 / 144 passing, no warnings (2026-12-19, Node 24.16, MongoDB 7.0 local).
 
 ### Checked by script (Phase 7)
 An HTML audit of every portal page while logged in (home, login, register, 404, dashboard and its filters, post a job, three job pages and their edit forms) found **no** inline scripts, `<style>` blocks, `style` attributes or inline event handlers (so the strict CSP blocks nothing), no unlabelled fields, no duplicate ids, exactly one `h1` per page and no skipped heading levels. Every colour pair in `public/css/site.css` was measured: text pairs 7.2:1 to 18.9:1, the focus halo 5.0:1 (WCAG AA needs 4.5:1 for text and 3:1 for outlines).
@@ -99,4 +99,4 @@ Add `OPS_USER=owner` and `OPS_PASSWORD=<12+ characters>` to `.env`, restart, ope
 2. [ ] Stop MongoDB, then run `npm run dev` → it exits within about 5 seconds with "Could not connect to MongoDB".
 
 ### F. Tests
-`npm test` → 143 passing.
+`npm test` → 144 passing.

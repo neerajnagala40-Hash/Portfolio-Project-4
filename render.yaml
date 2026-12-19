@@ -1,0 +1,47 @@
+# Render Blueprint: one free Web Service. Secrets marked sync: false are typed
+# into the Render dashboard at deploy time; they are never in this repo.
+services:
+  - type: web
+    name: hirehub
+    runtime: node
+    plan: free
+    # The build runs the pure-logic tests as a gate (Render has no database
+    # during the build); the full suite runs locally before every push.
+    buildCommand: npm ci && npm run test:unit
+    startCommand: node src/server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      # MongoDB Atlas connection string (database name: hirehub)
+      - key: MONGODB_URI
+        sync: false
+      # Random 32-byte values created by Render
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # Free SMTP provider on port 2525 (Render's free plan blocks 25/465/587)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Browser origins allowed to call /api (e.g. the Project 5 React app); may stay empty
+      - key: CORS_ORIGINS
+        sync: false
+      # /ops page (basic auth); leave empty to keep /ops switched off
+      - key: OPS_USER
+        sync: false
+      - key: OPS_PASSWORD
+        sync: false

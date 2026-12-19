@@ -62,6 +62,11 @@ describe('buildConfig', function suite() {
     assert.throws(function build() { buildConfig({ PORT: 'eighty' }); }, /PORT/);
   });
 
+  it("uses Render's external URL when APP_URL is not set", function test() {
+    assert.equal(buildConfig({ ...productionEnv, RENDER_EXTERNAL_URL: 'https://hirehub.onrender.com' }).appUrl, 'https://hirehub.onrender.com');
+    assert.equal(buildConfig({ ...productionEnv, APP_URL: 'https://jobs.example.com', RENDER_EXTERNAL_URL: 'https://x.onrender.com' }).appUrl, 'https://jobs.example.com');
+  });
+
   it('splits CORS_ORIGINS into a clean list', function test() {
     const config = buildConfig({ CORS_ORIGINS: 'http://localhost:5173, https://example.com ,' });
     assert.deepEqual([...config.corsOrigins], ['http://localhost:5173', 'https://example.com']);
