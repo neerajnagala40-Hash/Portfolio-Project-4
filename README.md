@@ -4,15 +4,15 @@
 
 Recruiters post jobs and see every applicant **ranked by how well their skills match the job**, change application status (the applicant is emailed) and download résumés. Applicants search jobs, get recommendations, save jobs, apply with a PDF résumé and follow their applications. New applications appear on the recruiter's dashboard **live**, without a refresh.
 
-> **Live demo:** *link added after deployment (Render + MongoDB Atlas)* · **API docs:** `/api-docs` on the live site
+> **Live demo:** https://hirehub-jcva.onrender.com · **API docs (Swagger):** https://hirehub-jcva.onrender.com/api-docs
 > The free server sleeps when idle: the first request can take about a minute.
 
 | Try it as | Email | Password | Where |
 |---|---|---|---|
-| Recruiter | `recruiter@hirehub.demo` | `Recruiter#2026` | Portal: `/login` |
-| Applicant | `applicant@hirehub.demo` | `Applicant#2026` | API: `/api-docs` → `POST /api/auth/login` → **Authorize** |
+| Recruiter | `recruiter@hirehub.demo` | `Recruiter#2026` | Portal: [/login](https://hirehub-jcva.onrender.com/login) |
+| Applicant | `applicant@hirehub.demo` | `Applicant#2026` | API: [/api-docs](https://hirehub-jcva.onrender.com/api-docs) → `POST /api/auth/login` → **Authorize** |
 
-*(Demo data only; it may be reset at any time.)*
+*(Demo data only; it may be reset at any time. Emails to the demo accounts are not sent; register your own applicant in Swagger to receive real ones.)*
 
 ## Screenshots
 *Added after the browser review: dashboard, ranked applicants, job form, Swagger UI.*

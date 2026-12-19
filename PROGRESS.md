@@ -70,8 +70,8 @@
 4. **Deploy (owner accounts needed, Claude gives click-by-click help):**
    - ✅ MongoDB Atlas (2026-12-19): M0 cluster `hirehub` (AWS Mumbai), user `hirehub-app` (readWriteAnyDatabase), IP list 0.0.0.0/0 + owner's IP, connection string ends in `/hirehub`, ping ok, demo data seeded.
    - ✅ Brevo (2026-12-19): free plan (300 emails/day), owner's Gmail verified as sender ("free address" warning accepted: no paid domain, emails may land in Spam), SMTP key `hirehub-render` (standard). **The key expires after 1 year, or after 90 days without any email sent**: if live emails stop, generate a new key in Brevo → SMTP & API and update `SMTP_PASS` on Render. Brevo's "authorized IPs" must stay off (Render has no fixed IPs).
-   - Render: New → Blueprint → this repo → paste MONGODB_URI, SMTP_*, MAIL_FROM (and optionally OPS_USER/OPS_PASSWORD, CORS_ORIGINS).
-   - Seed the live demo once: `MONGODB_URI=<atlas uri> npm run seed -- --remote` (type the database name to confirm).
+   - ✅ Render (2026-12-19): Blueprint deployed, live at https://hirehub-jcva.onrender.com (Singapore, free). OPS_USER/OPS_PASSWORD set by the owner.
+   - ✅ Live demo seeded (before Render). **Re-seed after the live checks** to remove the test applicant "E2E Tester" (same command as before).
    - Check the live site against TESTING.md (real env variables), check the email arrives, then create `v1-live`.
 
 ## How to resume
@@ -152,3 +152,6 @@
 - Owner asked for step-by-step Atlas guidance; render.yaml region set to singapore to match the Atlas cluster.
 - Atlas done: cluster `hirehub` (M0, AWS Mumbai). Atlas auto-created an admin user whose password appeared in a screenshot → deleted it; created `hirehub-app` (readWriteAnyDatabase). The new password also appeared in a screenshot → owner reset it. IP access list: 0.0.0.0/0 (Render) + owner's IP. `mongosh` ping `{ ok: 1 }`; `npm run seed -- --remote` seeded the live demo data. Password entered with `read -s` so it never shows on screen or in chat.
 - Brevo done (see open items). Next: Render Blueprint.
+- Render live: https://hirehub-jcva.onrender.com. Claude's live checks: health (database up), all pages, HSTS + Secure cookies, CSP, `/ops` 401, search on Atlas data, 11-step end-to-end journey (temporary applicant on the demo domain).
+- Two live-only problems found and fixed: (1) seeded `@hirehub.demo` addresses would bounce at Brevo → emails to that domain are skipped; (2) the login limiter never blocked because Render has 3 proxy hops (`req.ip` was an internal address) → `TRUST_PROXY_HOPS`, default 3; verified live (5 failures → 429). Guide challenges #14–15.
+- Waiting on the owner: confirm a real email arrives (register in Swagger with their own address, apply), check Render's log for `Email: SMTP connection verified`, re-seed Atlas. Then `v1-live`.
