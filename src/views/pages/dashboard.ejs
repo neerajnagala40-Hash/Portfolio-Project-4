@@ -6,10 +6,11 @@
 <section aria-labelledby="stats-heading" class="mb-4">
   <h2 id="stats-heading" class="visually-hidden">Summary</h2>
   <div class="row g-3">
-    <% [['Open jobs', stats.openJobs], ['Applications', stats.applications], ['New (not reviewed)', stats.newApplications], ['Shortlisted', stats.shortlisted], ['Hired', stats.hired]].forEach(function statCard([label, value]) { %>
+    <%# The third value names the counters that live-notifications.js bumps when a new application arrives. %>
+    <% [['Open jobs', stats.openJobs], ['Applications', stats.applications, 'applications'], ['New (not reviewed)', stats.newApplications, 'new'], ['Shortlisted', stats.shortlisted], ['Hired', stats.hired]].forEach(function statCard([label, value, liveKey]) { %>
       <div class="col-6 col-md-4 col-lg">
         <div class="card stat-card h-100"><div class="card-body">
-          <p class="display-6 fw-semibold mb-0"><%= value %></p>
+          <p class="display-6 fw-semibold mb-0"<% if (liveKey) { %> data-stat="<%= liveKey %>"<% } %>><%= value %></p>
           <p class="mb-0"><%= label %></p>
         </div></div>
       </div>

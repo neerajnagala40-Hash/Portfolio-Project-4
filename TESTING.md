@@ -46,10 +46,10 @@ An HTML audit of every portal page while logged in (home, login, register, 404, 
 
 ### Still to check in a browser
 The Chrome extension wasn't connected during Phase 7, so these are open for the owner's review (or a later session):
-- [ ] Layout at 360, 768, 1024 and 1440 px wide (dashboard table, job page, forms, navbar collapse)
-- [ ] Keyboard only: skip link, focus ring visible everywhere, navbar toggle, status buttons, toasts
-- [ ] Browser console on every page: no CSP violations (portal, `/api-docs`, Socket.io)
-- [ ] Live update: dashboard open in one window, apply through Swagger in another → toast and counts update without a refresh
+- [x] Layout at 360, 768, 1024 px and the 1280 px desktop window (dashboard table, job page, forms, navbar collapse); no page overflows sideways (2026-12-19, Chrome; narrow widths measured in a frame of that exact width because the window could not shrink)
+- [x] Keyboard only: skip link first, 3px focus ring on every link, field and button (dashboard, job form, register), error summary takes focus and its links jump to the field, status buttons work with Enter (2026-12-19). Navbar toggle not keyboard-tested: the browser window could not be narrowed
+- [x] Browser console: no errors on the portal pages, the live `/register` and the live `/api-docs` (all 14 operations rendered); Socket.io connected (2026-12-19)
+- [x] Live update: applied through the API with the dashboard open → toast, latest-applications list, the job's row **and the summary cards** update without a refresh (the cards were fixed during this check)
 - [ ] Lighthouse (accessibility, best practices) on `npm start`, not nodemon
 
 ---

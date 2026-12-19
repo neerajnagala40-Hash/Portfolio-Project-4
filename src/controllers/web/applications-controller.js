@@ -6,6 +6,7 @@ import appEvents, { EVENTS } from '../../services/events.js';
 import { NotFoundError } from '../../errors/app-error.js';
 import { setFlash } from '../../middleware/flash.js';
 import { safeFilename } from '../../middleware/upload-resume.js';
+import { isDemoAddress } from '../../services/email.js';
 import logger from '../../config/logger.js';
 
 // An application belongs to a recruiter through its job. Anything else is a 404.
@@ -55,8 +56,14 @@ export async function updateStatus(req, res) {
       status: to
     });
   }
+  // Say what really happens: the email goes out in the background (so "will
+  // be"), and demo accounts are never emailed (see sendEmail).
+  let note = '';
+  if (application.applicant) {
+    note = isDemoAddress(application.applicant.email) ? 'This is a demo account, so no email is sent.' : 'They will be emailed.';
+  }
   const name = application.applicant ? application.applicant.name : 'The applicant';
-  setFlash(res, 'success', `${name} is now ${to}. ${application.applicant ? 'They have been emailed.' : ''}`.trim());
+  setFlash(res, 'success', `${name} is now ${to}. ${note}`.trim());
   res.redirect(jobUrl);
 }
 

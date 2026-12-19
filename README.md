@@ -15,7 +15,18 @@ Recruiters post jobs and see every applicant **ranked by how well their skills m
 *(Demo data only; it may be reset at any time. Emails to the demo accounts are not sent; register your own applicant in Swagger to receive real ones.)*
 
 ## Screenshots
-*Added after the browser review: dashboard, ranked applicants, job form, Swagger UI.*
+**Recruiter dashboard:** live counts, your jobs and the latest applications.
+![Recruiter dashboard](docs/screenshots/dashboard.jpg)
+
+**A job's applicants, best match first:** the skill-match score, what each applicant has and is missing, and the next allowed status step.
+![Applicants ranked by skill match](docs/screenshots/job-applicants.jpg)
+
+<table>
+<tr>
+<td width="34%"><strong>On a phone (375&nbsp;px)</strong><br><img src="docs/screenshots/mobile-job.jpg" alt="Job page on a phone-width screen"></td>
+<td><strong>Applicant REST API in Swagger UI</strong><br><img src="docs/screenshots/swagger.jpg" alt="Swagger UI listing the HireHub API routes"><br><br><strong>Home page</strong><br><img src="docs/screenshots/home.jpg" alt="HireHub home page"></td>
+</tr>
+</table>
 
 ## What it shows
 - **Two architectures, one codebase.** MVC with EJS views and session cookies for an internal, form-heavy dashboard; a stateless JSON REST API with JWT for any client (web, mobile, Postman). Both share the same Mongoose models and services.

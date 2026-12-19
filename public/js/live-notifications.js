@@ -54,6 +54,11 @@
       list.prepend(item);
       while (list.children.length > 5) list.lastElementChild.remove();
     }
+    // A new application adds one to the totals and to "new (not reviewed)".
+    ['applications', 'new'].forEach(function bumpStat(name) {
+      var stat = document.querySelector('[data-stat="' + name + '"]');
+      if (stat) stat.textContent = String(Number(stat.textContent) + 1);
+    });
     var row = document.querySelector('tr[data-job-id="' + CSS.escape(event.jobId) + '"]');
     if (row) {
       ['total', 'applied'].forEach(function bump(name) {
