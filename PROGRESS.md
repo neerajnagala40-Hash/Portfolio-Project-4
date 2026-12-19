@@ -1,0 +1,79 @@
+# HireHub: Progress
+
+**Current status:** Phase 1 ✅ (2026-12-19). **Next: Phase 2** (models, seed). Claude is building Phases 1–8 without stopping.
+
+---
+
+## Phase checklist
+
+| Phase | What | Status | Date |
+|---|---|---|---|
+| 0 | Planning: course check, differences, decisions, docs | ✅ Done | 2026-12-19 |
+| 1 | Express + ESM setup, git, folders, config (dev/test/prod), local MongoDB, Winston, AppError + error middleware, security headers, `/healthz`, test setup | ✅ Done | 2026-12-19 |
+| 2 | Mongoose models, validation, bcrypt hook, indexes, relationships, session store, seed script | ⬜ | |
+| 3 | Recruiter MVC: sessions, CSRF, login limiter, dashboard, job CRUD with EJS + Bootstrap | ⬜ | |
+| 4 | Applicant REST API: JWT auth, job search + pagination, job detail, profile, saved jobs, recommendations | ⬜ | |
+| 5 | Applications: Multer → GridFS, apply, my applications, ranking, status workflow, résumé download, email + Socket.io | ⬜ | |
+| 6 | Swagger (test-checked), Postman collection, `/ops`, CORS, logging review | ⬜ | |
+| 7 | Quality pass + `TESTING.md` | ⬜ | |
+| 8 | README, `render.yaml`, guide finished, fresh clone → owner review → push → Atlas + Render → `v1-live` | ⬜ | |
+
+---
+
+## Owner's answers to the planning questions (2026-12-19), stick to them
+1. **Résumé storage:** ✅ inside MongoDB with GridFS, as recommended. Owner: it's the best fit for the project, MongoDB is what the course taught, and it suits the portfolio.
+2. **Email when live:** ✅ "whatever is free and works well." Plan: Nodemailer + a free SMTP provider on port 2525 (e.g. Brevo), verified in Phase 5; if it doesn't work on Render, another free option that really delivers. No paid plans.
+3. **8 course skills not in the brief:** ✅ add all of them. Owner: "whatever we learned in the course should be applied to the project."
+
+## Decisions made (and who decided)
+
+| Topic | Decision | Who / when |
+|---|---|---|
+| Procedure | Same as Projects 1–3: planning docs first, Phases 1–8 built autonomously, owner reviews before anything is pushed | Owner, 2026-12-19 |
+| Folder | `Portfolio Project 4` (created by the owner) | Owner, 2026-12-19 |
+| Push policy | Build and commit locally; owner reviews and tests; then create the public repo, push, deploy, `v1-live` | Owner, 2026-12-19 |
+| Autonomy | Claude completes all phases; the owner is needed only for decisions outside the spec, accounts and the push | Owner, 2026-12-19 |
+| Résumé storage | MongoDB GridFS (PROJECT_SPEC B-Q1) | Owner, 2026-12-19 |
+| Email | Free and working: Nodemailer + free SMTP provider on port 2525, free fallback if needed (B-Q2) | Owner, 2026-12-19 |
+| Course coverage | All 8 reverse-check course skills added (B-Q3); rule: apply what the course taught wherever it fits | Owner, 2026-12-19 |
+| Other choices | Delegated to Claude as in Projects 1–3; recorded in PROJECT_SPEC Part B §2 (B1–B24) | Claude (delegated), 2026-12-19 |
+| Databases | Local MongoDB (Homebrew, already installed) for dev and tests; Atlas only for production, so no account is needed until deploy | Claude (delegated), 2026-12-19 |
+| Package versions | Latest majors as installed: Express 5, Mongoose 9, EJS 7, dotenv 18, Nodemailer 10, Multer 2, bcrypt 6 (all course tools; code follows their current APIs) | Claude (delegated), 2026-12-19 |
+| Validation status | Validation failures (express-validator and Mongoose) are 400 `VALIDATION_FAILED`, as in B12 | Claude (delegated), 2026-12-19 |
+| Tests on Render | Render's build runs unit tests only (no database there); the full suite runs locally before every push | Claude (delegated), 2026-12-19 |
+
+---
+
+## Facts checked during planning (2026-12-19)
+- Every tool in the brief is in the course PDF (sections 3–6). Nothing in the brief is outside the course.
+- Local machine: Node v24.16, npm 11.13, `mongod` and `mongosh` installed (Homebrew).
+- Render: free web services block outbound SMTP on ports 25, 465 and 587 since September 2025 (Render changelog and "outbound connections" docs); HTTPS (443) is open. Free services sleep when idle and their disk is temporary.
+
+---
+
+## How to resume
+1. Open a terminal in this folder:
+   ```bash
+   cd ~/Downloads/"Portfolio Projects"/"Portfolio Project 4"
+   claude
+   ```
+2. Say: **"Read PROGRESS.md and continue."** Claude starts Phase 1 and builds through Phase 8.
+
+---
+
+## Session log
+
+### 2026-12-19: Phase 0 (planning), started from the Project 3 folder
+- Owner pasted the Project 4 brief (kept word for word in PROJECT_SPEC Part A) and asked for: a course comparison, the differences from Projects 1–3, the planning docs in this folder, the number of phases, and full autonomy for Phases 1–8.
+- Course check: all brief tools are course tools. Listed the non-course packages we will **not** use and their course replacements (PROJECT_SPEC Part B §1).
+- Found two hosting problems with the brief as written: résumé files on Render's temporary disk, and SMTP blocked on Render's free plan. Proposed fixes (B-Q1, B-Q2).
+- Reverse course check: 8 course skills that fit but aren't in the brief (B-Q3).
+- Proposed 9 phases (0–8). Wrote CLAUDE.md, PROJECT_SPEC.md, PROGRESS.md, INTERVIEW_GUIDE.md (skeleton with planning decisions) and a README skeleton.
+- Owner answered all three questions (same session): GridFS for résumés, free email that works well, all 8 course additions. Recorded in PROJECT_SPEC Part B §3, CLAUDE.md and here. Phase 0 complete; Phase 1 starts in a new session in this folder.
+
+### 2026-12-19: Phase 1 (setup)
+- `git init` (local identity: Neeraj Nagala + GitHub noreply email), `package.json` (ESM, Node ≥ 22, scripts), course packages installed.
+- Config module: pure `buildConfig(env)` + dotenv loader; dev/test defaults, production fails fast; tests can only use a local `*-test` database.
+- Winston logger (console + local files, redaction, in-memory recent problems for `/ops`), Mongoose connection with a 5 s timeout, `AppError` family, central error handler, request logger with request ids, own security headers (CSP `'self'`), `/healthz`.
+- Base EJS layout with Bootstrap from npm, brand stylesheet (all colour pairs ≥ 7:1 except the focus halo, 5:1), home and error pages.
+- Tests: 15 passing (8 unit config, 7 integration). Smoke test: server starts, serves pages, shuts down on SIGTERM; with no database it exits after 5 s with a clear message.

@@ -1,0 +1,159 @@
+# Interview Guide: HireHub (Portfolio Project 4)
+
+> The code shows **what** exists. This guide records **why**, what was left out, and the trade-offs, so every decision can be explained in an interview.
+> Written **alongside** the code, phase by phase.
+
+**Progress:** Phase 0 (planning) ✅ · Phase 1 ✅ · Phases 2–8 ⬜
+
+---
+
+## 1. Overview
+**What it does:** a job portal with two sides. Recruiters use a server-rendered portal to post, edit and close jobs, see who applied (ranked by skill match), change application status and download résumés. Applicants (or any client: a mobile app, Postman, the Project 5 React app) use a JSON REST API to register, search jobs, apply with a PDF résumé and track their applications. Status changes trigger emails.
+
+**Who it's for:** recruiters and job seekers; for hiring managers, evidence of backend and database skill (two auth models, schema design, uploads, email, logging, API docs, tests).
+
+**Main user flows:** *(filled in as built)*
+
+---
+
+## 2. Architecture
+**One Express app, two architectures** (planned):
+
+```
+Browser (recruiter) ──cookies──▶  /            MVC: routes/web → controllers/web → models → EJS views
+API client (applicant) ─Bearer─▶  /api         REST: routes/api → controllers/api → models → JSON
+                                  /api-docs    Swagger UI (OpenAPI spec)
+Shared: models (Mongoose) · services (email, files, events) · middleware (auth, validation, errors, logging) · lib (pure logic)
+```
+
+**Why both:** a recruiter dashboard is internal, form-heavy and used from a browser, so server-rendered pages with a session cookie are simple and need no client framework. Applicants may use any client (web, mobile), so a stateless JSON API with JWT is the right contract.
+
+**Folder structure:**
+```
+src/
+  app.js            builds the Express app (no listen, so tests can start it on port 0)
+  server.js         connects MongoDB first, then listens; graceful SIGTERM shutdown
+  config/           build-config.js (pure env validation), index.js (dotenv + fail fast),
+                    logger.js (Winston), database.js (Mongoose connection with timeouts)
+  errors/           AppError and its subclasses (400, 401, 403, 404, 409, 413, 429, 503)
+  middleware/       request logger, security headers, not-found, central error handler, …
+  models/           Mongoose schemas (shared by both sides)
+  controllers/web   portal controllers (render EJS)     controllers/api  API controllers (JSON)
+  routes/web        portal routes                       routes/api       API routes
+  services/         email, GridFS files, events, Socket.io
+  lib/              pure logic with no Express/Mongoose (ranking, workflow, pagination, heap…)
+  views/            EJS: layouts/, partials/, pages/, errors/
+  docs/             hand-written OpenAPI spec
+public/             CSS, client JS, images (Bootstrap is served from node_modules)
+tests/unit          pure-logic tests (no database; run on Render's build)
+tests/integration   real HTTP against app.listen(0) and the local hirehub-test database
+```
+
+**Request pipeline (order matters):** security headers → request logger (request id) → static files (before sessions, so CSS needs no session lookup) → body parsers with 100 kB limits → `/healthz` → `/api` routes → portal routes → 404 → error handler.
+
+---
+
+## 3. Database design
+*(Filled in during Phase 2: Recruiter, Applicant, Job, Application, sessions, GridFS files; relationships; indexes: Job text index on title + description, unique compound index Application(job, applicant).)*
+
+---
+
+## 4. API reference
+*(Filled in during Phase 4–6; the full reference is Swagger at `/api-docs`.)*
+
+---
+
+## 5. Technical decisions
+Planning decisions (details in PROJECT_SPEC Part B):
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Sessions for recruiters, JWT for applicants | One auth model for both | The brief's point: a browser portal suits a server-side session (easy logout, no token handling in pages); API clients suit a stateless token in a header |
+| Custom Mongo session store | Default MemoryStore; connect-mongo | MemoryStore leaks and loses every login on restart (Render restarts often); connect-mongo isn't a course tool, and a store is a small class |
+| Own CSRF middleware for portal forms | None; csurf | Cookie logins are open to cross-site form posts; csurf is deprecated and not in the course |
+| Local MongoDB for dev/tests, Atlas for production | Atlas everywhere; in-memory Mongo for tests | No account needed until deploy; tests run against real Mongo behaviour; production data is never touched by tests |
+| Integration tests with `app.listen(0)` + `fetch` | supertest | Course tools only; `fetch` is built into Node |
+| Hand-written OpenAPI object + a test that every route is documented | swagger-jsdoc comments | Not in the course; the test turns "documented" into a fact |
+| Security headers by own middleware | helmet | Not in the course; the same approach as Project 3 |
+
+---
+
+## 6. What we didn't use and why
+| Not used | Why |
+|---|---|
+| React front end | Project 5 joins this API to a React app; here the focus is the backend |
+| SQL (MySQL/PostgreSQL) | Jobs and applications are flexible documents; MongoDB is the course database |
+| Redis | Not needed at this scale; would cache job search and hold the login limiter's counters across instances |
+| TypeScript | Not practised in the course |
+| GraphQL | REST is what the course covers, and the brief asks for it |
+| Docker, microservices | One small service; Render builds from the repo |
+| Nginx, PM2, EC2 | Course topics for self-hosting; Render runs and restarts the process itself |
+
+---
+
+## 7. DSA in the project
+Planned: skill-match ranking (Set + sort), skip/limit pagination (and its O(skip) cost), top-k recommendations with a min-heap. *(Files, complexity and reasoning filled in as built.)*
+
+---
+
+## 8. Security, testing and deployment
+**Configuration and secrets (Phase 1).** `src/config/build-config.js` is a pure function from environment variables to a frozen config object. Development and tests get working defaults so a fresh clone runs with no `.env`; production gets none, and a missing or short (< 32 chars) secret stops start-up with a list of every problem. Tests read only `TEST_MONGODB_URI`, which must be local and end in `-test`, so a test run can never empty the developer's or production's database.
+
+**Security headers (Phase 1).** Own middleware instead of helmet: CSP `'self'` only (Bootstrap and the Socket.io client are served from this origin), `frame-ancestors 'none'`, `nosniff`, referrer policy, permissions policy, HSTS only over HTTPS. `x-powered-by` is off.
+
+**Errors (Phase 1).** Controllers throw `AppError` subclasses; one error middleware translates library errors (Mongoose validation → 400, bad ObjectId → 404, duplicate key → 409, Multer size → 413, malformed JSON → 400, oversize body → 413, JWT errors → 401) and answers JSON for `/api`, an error page for the portal. Unknown errors log the stack and return only "Something went wrong" plus a request id in production.
+
+**Logging (Phase 1).** Winston: coloured console locally, JSON on the console in production (Render keeps it), rotating files in `logs/` locally. A redaction format replaces passwords, tokens, cookies and CSRF tokens anywhere in a log entry. Every request gets an id (`X-Request-Id`) and one log line with method, path (not the query string), status and time. The last 50 warnings/errors are kept in memory for the `/ops` page.
+
+**Testing (Phase 1).** `node:test` + `node:assert/strict`. Integration tests start the real app on a random port and use Node's `fetch` through a small client with a cookie jar (`tests/helpers`). Test files run one at a time (`--test-concurrency=1`) because they share one database.
+
+---
+
+## 9. Known limitations and scaling
+Known from planning: the login limiter is in memory (one instance only); log files are lost on Render's temporary disk (the console log is kept); skip/limit pagination slows on deep pages; Render's free service sleeps when idle (first request ~1 minute).
+
+---
+
+## 10. Challenges and fixes
+| # | Challenge | Cause | Fix |
+|---|---|---|---|
+| 1 | Planning: the brief stores résumés as a "path" and sends email with Nodemailer, but Render's free plan wipes the disk on restart and blocks SMTP ports 25/465/587 (since Sept 2025) | Hosting constraints, not code | Decided with the owner: GridFS for files (inside MongoDB, survives restarts) and free SMTP on port 2525, with a free fallback (PROJECT_SPEC B-Q1, B-Q2). Lesson: check the host's limits before designing file and email features |
+| 2 | Phase 1: npm installed Mongoose 9, Express 5, EJS 7 and dotenv 18, newer than most tutorials | Major versions changed APIs: Mongoose 9 `pre('save')` hooks no longer receive `next`; Express 5's `req.query` is a getter re-parsed on each read, so validators can't write sanitised values back into it; dotenv 17+ prints a banner on every load | Read the installed packages' type definitions before writing code; hooks are `async function`s that return or throw; controllers read input only through express-validator's `matchedData()`; `dotenv.config({ quiet: true })`. Lesson: check the installed major version, not the tutorial's |
+| 3 | Phase 1: a missing database could hang start-up | Mongoose waits 30 s by default to find a server, with no message | `serverSelectionTimeoutMS: 5000`, connect before `listen`, and a clear "Is it running, and is MONGODB_URI right?" error with exit code 1 (checked by starting with a wrong port) |
+
+---
+
+## 11. Likely interview questions
+Complexity: 1 recall · 2 explain a choice · 3 how it works + trade-off · 4 deeper mechanics / debugging story · 5 design under constraints / scaling.
+
+**Q1. Why does one app use both MVC and a REST API?** · *Complexity: 2/5*
+They suit different clients. The recruiter portal is used in a browser and is mostly forms and tables, so the server renders the HTML and keeps the login in a session: no client-side framework, easy logout. Applicants may use a web app, a mobile app or Postman, so they get a stateless JSON API with a token in the header. Both share the same models and services, so the business rules live in one place.
+
+**Q2. Why sessions on one side and JWT on the other?** · *Complexity: 3/5*
+A session stores the login on the server and gives the browser only an id in an `httpOnly` cookie, so logout and revocation are instant, but it needs a store and CSRF protection. A JWT is signed and self-contained, so any server can check it without a lookup, which suits API clients; the trade-off is that it can't easily be revoked before it expires, so it's kept short-lived.
+
+**Q3. Why does the app connect to MongoDB before it starts listening?** · *Complexity: 2/5*
+So it never accepts requests it can't serve. If the database is missing, the process exits within 5 seconds with a clear message, and Render shows the deploy as failed instead of a live site that errors on every page.
+
+**Q4. How does the app stop tests from wiping a real database?** · *Complexity: 3/5*
+In test mode the config ignores `MONGODB_URI` completely and reads only `TEST_MONGODB_URI`, which must be on localhost and end in `-test`; anything else is refused at start-up. The trade-off is that tests need a local MongoDB, but they exercise real indexes and casting instead of a fake.
+
+**Q5. Why is `app.js` separate from `server.js`?** · *Complexity: 2/5*
+`app.js` only builds the Express app; `server.js` connects the database, listens and handles shutdown. Tests import `createApp()` and listen on port 0 (a random free port), so they can run without clashing with a dev server and without the production start-up steps.
+
+**Q6. What does your error middleware do, and why one place?** · *Complexity: 3/5*
+Controllers throw typed errors (`NotFoundError`, `ConflictError`…). One four-argument middleware turns them, and library errors such as a Mongoose `ValidationError`, a bad ObjectId or a duplicate key (11000), into one JSON shape `{ error: { code, message, details } }` for the API or an error page for the portal. Clients handle one format, and unknown errors never leak stack traces in production.
+
+**Q7. How do you keep secrets out of logs?** · *Complexity: 3/5*
+A Winston format walks every log entry's metadata and replaces keys such as `password`, `token`, `authorization`, `cookie` and `_csrf` with `[redacted]`. The request logger logs the path, not the query string. Redaction by key name is a safety net; the first rule is simply not to pass secrets to the logger.
+
+**Q8. Why write security headers yourself instead of using helmet?** · *Complexity: 2/5*
+Helmet isn't a course tool and the headers are a few lines. Serving Bootstrap and the Socket.io client from our own origin lets the CSP be `'self'` only, which blocks injected scripts. The cost is maintaining the list; a test checks the important headers on every response.
+
+**Q9. How do you handle Render's SIGTERM?** · *Complexity: 3/5*
+`server.close()` stops new connections and lets open requests finish, then the database connection is closed and the process exits 0. A 10-second timer (`unref`'d so it doesn't keep the process alive) forces exit if keep-alive connections never close.
+
+**Q10. Why `node --test` and `fetch` instead of Jest and supertest?** · *Complexity: 2/5*
+They're built into Node 22+, so there's nothing to install, and the course teaches them. The integration tests start the real app on a random port and send real HTTP requests, so cookies, headers and status codes are tested exactly as a client sees them.
+
+*(More questions added in every phase.)*

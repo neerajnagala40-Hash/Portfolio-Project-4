@@ -1,0 +1,9 @@
+<section class="py-5 col-lg-8">
+  <p class="text-body-secondary mb-1">Error <%= status %></p>
+  <h1 class="h2"><%= title %></h1>
+  <p class="lead"><%= message %></p>
+  <% if (status >= 500 && locals.requestId) { %>
+    <p class="small text-body-secondary">Reference: <code><%= requestId %></code></p>
+  <% } %>
+  <a class="btn btn-primary" href="/">Go to the home page</a>
+</section>

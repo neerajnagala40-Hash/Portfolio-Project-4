@@ -1,0 +1,31 @@
+<header>
+  <nav class="navbar navbar-expand-md navbar-dark brand-bar" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="/">HireHub</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="main-nav">
+        <% if (locals.currentRecruiter) { %>
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link<%= locals.activeNav === 'dashboard' ? ' active' : '' %>" <%- locals.activeNav === 'dashboard' ? 'aria-current="page"' : '' %> href="/dashboard">Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link<%= locals.activeNav === 'new-job' ? ' active' : '' %>" <%- locals.activeNav === 'new-job' ? 'aria-current="page"' : '' %> href="/jobs/new">Post a job</a></li>
+          </ul>
+          <div class="d-flex align-items-center gap-3">
+            <span class="navbar-text small"><%= currentRecruiter.name %> · <%= currentRecruiter.company %></span>
+            <form method="post" action="/logout" class="m-0">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
+            </form>
+          </div>
+        <% } else { %>
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link<%= locals.activeNav === 'login' ? ' active' : '' %>" href="/login">Log in</a></li>
+            <li class="nav-item"><a class="nav-link<%= locals.activeNav === 'register' ? ' active' : '' %>" href="/register">Register</a></li>
+          </ul>
+        <% } %>
+      </div>
+    </div>
+  </nav>
+</header>
+<div id="live-region" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>

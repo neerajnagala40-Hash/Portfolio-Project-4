@@ -1,0 +1,9 @@
+# Anchored rules (lesson from Project 3): only the top-level folders are ignored.
+/node_modules/
+/logs/
+/screenshots/
+/coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
