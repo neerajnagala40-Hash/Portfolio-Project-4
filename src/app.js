@@ -16,12 +16,14 @@ import { createSessionMiddleware } from './middleware/session.js';
 import { createLoginLimiter } from './middleware/login-limiter.js';
 import { createApiRouter } from './routes/api/index.js';
 import * as viewHelpers from './views/helpers.js';
+import { createDocsRouter } from './routes/docs.js';
+import { createOpsRouter } from './routes/ops.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
 // Options let tests inject a login limiter with a fake clock.
-export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter = createLoginLimiter() } = {}) {
+export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter = createLoginLimiter(), ops } = {}) {
   const app = express();
   // Created once and shared: Socket.io (server.js) reads the same sessions
   // to know which recruiter a live connection belongs to.
@@ -64,6 +66,9 @@ export function createApp({ loginLimiter = createLoginLimiter(), apiLoginLimiter
     res.status(db === 'up' ? 200 : 503).json({ status: db === 'up' ? 'ok' : 'degraded', database: db, uptimeSeconds: Math.round(process.uptime()) });
   });
 
+  // Docs and /ops before the portal router: they need no session or CSRF cookie.
+  app.use(createDocsRouter());
+  app.use(createOpsRouter(ops ? { ops } : undefined));
   app.use('/api', createApiRouter({ loginLimiter: apiLoginLimiter }));
   app.use('/', createWebRouter({ sessionMiddleware, loginLimiter }));
 

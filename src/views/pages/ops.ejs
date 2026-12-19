@@ -1,0 +1,49 @@
+<h1 class="h3 mb-3">Ops</h1>
+<div class="row g-4">
+  <section class="col-lg-5" aria-labelledby="status-heading">
+    <h2 id="status-heading" class="h5">Status</h2>
+    <table class="table table-sm bg-white border">
+      <caption class="visually-hidden">Server status</caption>
+      <tbody>
+        <tr><th scope="row">Environment</th><td><%= status.environment %></td></tr>
+        <tr><th scope="row">Database</th><td><span class="badge <%= status.database === 'up' ? 'status-hired' : 'status-rejected' %>"><%= status.database %></span></td></tr>
+        <tr><th scope="row">Uptime</th><td><%= status.uptime %></td></tr>
+        <tr><th scope="row">Node.js</th><td><%= status.nodeVersion %></td></tr>
+        <tr><th scope="row">Memory (RSS / heap)</th><td><%= status.memoryMb %> MB / <%= status.heapMb %> MB</td></tr>
+        <tr><th scope="row">Email</th><td><%= status.email %></td></tr>
+      </tbody>
+    </table>
+    <% if (counts) { %>
+      <h2 class="h5 mt-4">Data</h2>
+      <table class="table table-sm bg-white border">
+        <caption class="visually-hidden">Document counts</caption>
+        <tbody>
+          <tr><th scope="row">Recruiters</th><td><%= counts.recruiters %></td></tr>
+          <tr><th scope="row">Applicants</th><td><%= counts.applicants %></td></tr>
+          <tr><th scope="row">Jobs (open)</th><td><%= counts.jobs %> (<%= counts.openJobs %>)</td></tr>
+          <tr><th scope="row">Applications</th><td><%= counts.applications %></td></tr>
+          <tr><th scope="row">Résumé files</th><td><%= counts.resumes %></td></tr>
+          <tr><th scope="row">Active sessions</th><td><%= counts.sessions %></td></tr>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+  <section class="col-lg-7" aria-labelledby="problems-heading">
+    <h2 id="problems-heading" class="h5">Recent warnings and errors <span class="text-body-secondary fw-normal">(last <%= problems.length %>, newest first, since the last restart)</span></h2>
+    <% if (problems.length === 0) { %>
+      <p>None.</p>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table table-sm bg-white border small">
+          <caption class="visually-hidden">Recent log entries</caption>
+          <thead class="table-light"><tr><th scope="col">Time</th><th scope="col">Level</th><th scope="col">Message</th><th scope="col">Request</th></tr></thead>
+          <tbody>
+            <% problems.forEach(function problemRow(problem) { %>
+              <tr><td class="text-nowrap"><%= fmt.formatDateTime(problem.time) %></td><td><%= problem.level %></td><td><%= problem.message %></td><td><code><%= problem.requestId ? problem.requestId.slice(0, 8) : '' %></code></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
