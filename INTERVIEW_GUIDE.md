@@ -129,7 +129,7 @@ Planning decisions (details in PROJECT_SPEC Part B):
 ## 6. What we didn't use and why
 | Not used | Why |
 |---|---|
-| React front end | Project 5 joins this API to a React app; here the focus is the backend |
+| React front end | The focus here is the backend; any client (Swagger UI, Postman, a future app) can use the REST API. (Project 5, TaskSync, is a separate React app with its own API, not a HireHub front end) |
 | SQL (MySQL/PostgreSQL) | Jobs and applications are flexible documents; MongoDB is the course database |
 | Redis | Not needed at this scale; would cache job search and hold the login limiter's counters across instances |
 | TypeScript | Not practised in the course |
@@ -206,7 +206,7 @@ A unit test checks the heap against brute force ("score all, sort, take k") on 3
 | Résumés in GridFS inside Atlas's 512 MB free tier (~250 at 2 MB) | Demo scale | Object storage with signed URLs; virus scanning |
 | Multer keeps uploads in memory (2 MB × concurrent uploads) | Auth runs first; low traffic | Stream straight into GridFS |
 | Free Render service sleeps when idle (first request ~1 minute) | Portfolio project | Paid instance |
-| Applicants have no web UI | The brief: Project 5 adds the React front end | — |
+| Applicants have no web UI | The brief: backend focus; applicants use the documented REST API (Swagger UI, Postman) | A React applicant app could be added later on the same API |
 
 ---
 

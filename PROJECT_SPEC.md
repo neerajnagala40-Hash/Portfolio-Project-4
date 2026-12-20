@@ -120,7 +120,7 @@ Every tool in the brief appears in `../Coding Ninjas - What I Learned.pdf` (sect
 | B21 | **Demo data:** `npm run seed` creates a demo recruiter, a demo applicant and sample jobs and applications; the demo logins go in the README so reviewers can try both sides | A recruiter (the reader) can test it in 30 seconds |
 | B22 | **Deploy:** Render **Web Service** (`render.yaml`, build `npm ci && npm run test:unit`, start `node src/server.js`, health check `/healthz`), secrets as `sync: false` env vars; Atlas network access 0.0.0.0/0 because Render's free plan has no fixed IPs (documented) | Brief; first project with a running server rather than static files |
 | B23 | **Repo:** `Portfolio-Project-4`, public; branches `main` and `v1-live` | Same as Projects 1–3 |
-| B24 | **Applicant side UI:** none (brief); Swagger UI's "Try it out" is how reviewers use the API in a browser, plus the Postman collection | Brief: Project 5 adds the React front end |
+| B24 | **Applicant side UI:** none (brief); Swagger UI's "Try it out" is how reviewers use the API in a browser, plus the Postman collection | Brief: backend focus (Project 5, TaskSync, turned out to be a separate app, not a HireHub front end) |
 
 ### 3. Owner decisions (answered 2026-12-19, all accepted)
 | # | Question | Decision |
